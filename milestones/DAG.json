@@ -5,6 +5,7 @@
       "title": "Query understanding: synonyms, pinyin aliases, typo correction",
       "depends_on": [],
       "checkpoint": "checkpoints/m1",
+      "checkpoint_dir": "checkpoints/m1",
       "tests": "tests/test_m1_query.py",
       "latency_budget": "normalization linear in query tokens",
       "memory_cap": "O(query terms)"
@@ -16,6 +17,7 @@
         "M1"
       ],
       "checkpoint": "checkpoints/m2",
+      "checkpoint_dir": "checkpoints/m2",
       "tests": "tests/test_m2_recall_scoring.py",
       "latency_budget": "p95 at most 35 ms on seeded corpus",
       "memory_cap": "peak at most 256 MiB"
@@ -27,6 +29,7 @@
         "M2"
       ],
       "checkpoint": "checkpoints/m3",
+      "checkpoint_dir": "checkpoints/m3",
       "tests": "tests/test_m3_mix.py",
       "latency_budget": "mix walk linear in pool size",
       "memory_cap": "O(limit plus pool)"
@@ -39,6 +42,7 @@
         "M3"
       ],
       "checkpoint": "checkpoints/m4",
+      "checkpoint_dir": "checkpoints/m4",
       "tests": "tests/test_m4_cache.py",
       "latency_budget": "cache hit path O(limit)",
       "memory_cap": "entries bounded by capacity"
