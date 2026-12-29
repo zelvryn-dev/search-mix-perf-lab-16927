@@ -1,0 +1,343 @@
+diff --git a/workspace/searchmix/core.py b/workspace/searchmix/core.py
+index 76ab321..24e48ab 100644
+--- a/workspace/searchmix/core.py
++++ b/workspace/searchmix/core.py
+@@ -1,24 +1,62 @@
+-"""Baseline site search before the five module evolution.
++"""Search and recommendation mix engine, evolved five module version.
+ 
+-Old behavior: exact lowercase token matching with equal field
+-weights, no synonym or typo handling, no recency decay, no
+-preference boost, no recommendation mixing, no result cache, and no
+-feature version guard. The task is to evolve this module to the
+-contract in instruction.md without changing the public API shape.
++Pipeline: query understanding produces canonical terms, an inverted
++index recalls candidates with field weights, feature scoring applies
++recency decay and preference boosts, quota mixing interleaves search
++results with recommendation cards, and an LRU cache keyed by the
++normalized query serves repeats until a document update invalidates
++the entries whose terms intersect the changed document.
+ """
++import heapq
+ import re
++from collections import OrderedDict
+ from dataclasses import dataclass
++from functools import lru_cache
+ 
+ FEATURE_VERSION = 3
+ SCHEMA_VERSION = 2
++TITLE_WEIGHT = 3.0
++TAG_WEIGHT = 2.0
++BODY_WEIGHT = 1.0
++RECENCY_HALF_LIFE_DAYS = 30.0
++PREFERENCE_COEF = 0.8
++POPULARITY_COEF = 0.05
++DEFAULT_REC_QUOTA_DIVISOR = 4
++
+ STOPWORDS = frozenset(
+     "the a an and or of to in for on with is are at by from".split()
+ )
++SYNONYMS = {
++    "notebook": "laptop",
++    "bijiben": "laptop",
++    "cellphone": "phone",
++    "mobile": "phone",
++    "shouji": "phone",
++    "sneakers": "shoes",
++    "trainers": "shoes",
++    "paobu": "running",
++    "film": "movie",
++    "dianying": "movie",
++    "bike": "bicycle",
++    "zixingche": "bicycle",
++    "kafei": "coffee",
++    "caipu": "recipe",
++    "lvyou": "travel",
++    "yinyue": "music",
++    "xiangji": "camera",
++    "shoubiao": "watch",
++}
++VOCAB = frozenset(
++    "laptop phone shoes running movie bicycle coffee recipe travel "
++    "music camera watch garden python data search health finance "
++    "cooking hiking winter summer guide review price battery screen "
++    "keyboard trail marathon kitchen photo lens ticket hotel flight".split()
++)
+ _TOKEN_RE = re.compile(r"[a-z0-9]+")
+ 
+ 
+ class FeatureVersionError(ValueError):
+-    pass
++    """Raised when a document or request carries a stale feature version."""
+ 
+ 
+ @dataclass(frozen=True)
+@@ -33,53 +71,244 @@ class Document:
+     kind: str = "doc"
+ 
+ 
+-def _tokens(text):
+-    return [t for t in _TOKEN_RE.findall(text.lower()) if t not in STOPWORDS]
++def _raw_tokens(text):
++    return _TOKEN_RE.findall(text.lower())
++
++
++def _edit_distance_one(a, b):
++    if abs(len(a) - len(b)) > 1:
++        return False
++    if len(a) == len(b):
++        diff = [i for i in range(len(a)) if a[i] != b[i]]
++        if len(diff) == 1:
++            return True
++        if len(diff) == 2:
++            i, j = diff
++            return j == i + 1 and a[i] == b[j] and a[j] == b[i]
++        return False
++    if len(a) > len(b):
++        a, b = b, a
++    i = j = skipped = 0
++    while i < len(a) and j < len(b):
++        if a[i] == b[j]:
++            i += 1
++            j += 1
++        else:
++            j += 1
++            skipped += 1
++            if skipped > 1:
++                return False
++    return True
++
++
++@lru_cache(maxsize=None)
++def _canonical(term):
++    if term in SYNONYMS:
++        return SYNONYMS[term]
++    if term in VOCAB or len(term) < 4:
++        return term
++    candidates = [w for w in VOCAB if _edit_distance_one(term, w)]
++    if candidates:
++        return sorted(candidates)[0]
++    return term
+ 
+ 
+ def normalize_query(query):
++    """Canonical terms for a raw query, order preserving, deduplicated."""
+     terms = []
+-    for token in _tokens(query or ""):
+-        if token not in terms:
+-            terms.append(token)
++    seen = set()
++    for token in _raw_tokens(query or ""):
++        if token in STOPWORDS:
++            continue
++        term = _canonical(token)
++        if term not in seen:
++            seen.add(term)
++            terms.append(term)
++    return terms
++
++
++def _doc_terms(doc):
++    terms = set()
++    for text in (doc.title, doc.body, " ".join(doc.tags)):
++        for token in _raw_tokens(text):
++            if token not in STOPWORDS:
++                terms.add(_canonical(token))
+     return terms
+ 
+ 
++def _field_terms(doc):
++    def canon(text):
++        return {_canonical(t) for t in _raw_tokens(text) if t not in STOPWORDS}
++    return canon(doc.title), canon(" ".join(doc.tags)), canon(doc.body)
++
++
+ class SearchEngine:
+     def __init__(self, docs, recommendations=(), cache_capacity=128, now_day=100):
+         self.cache_capacity = cache_capacity
+         self.now_day = now_day
+-        self._docs = {doc.id: doc for doc in docs}
+-        self._recs = {rec.id: rec for rec in recommendations}
++        self._docs = {}
++        self._recs = {}
++        for doc in docs:
++            self._check_version(doc)
++            self._docs[doc.id] = doc
++        for rec in recommendations:
++            self._check_version(rec)
++            self._recs[rec.id] = rec
++        self._cache = OrderedDict()
++        self._hits = 0
++        self._misses = 0
++        self._evictions = 0
++        self._invalidations = 0
++        self._rebuild_index()
++
++    @staticmethod
++    def _check_version(doc):
++        if doc.feature_version != FEATURE_VERSION:
++            raise FeatureVersionError(
++                "feature version %r does not match %r"
++                % (doc.feature_version, FEATURE_VERSION)
++            )
++
++    def _rebuild_index(self):
++        self._index = {}
++        self._rec_index = {}
++        for store, index in ((self._docs, self._index), (self._recs, self._rec_index)):
++            for doc in store.values():
++                title_terms, tag_terms, body_terms = _field_terms(doc)
++                for term in title_terms | tag_terms | body_terms:
++                    field = 0.0
++                    if term in title_terms:
++                        field += TITLE_WEIGHT
++                    if term in tag_terms:
++                        field += TAG_WEIGHT
++                    if term in body_terms:
++                        field += BODY_WEIGHT
++                    index.setdefault(term, {})[doc.id] = field
++
++    def _score(self, doc, text_score, preferences):
++        age = max(0, self.now_day - doc.updated_day)
++        decay = 0.5 ** (age / RECENCY_HALF_LIFE_DAYS)
++        pref = sum(preferences.get(tag, 0.0) for tag in doc.tags)
++        return text_score * decay + PREFERENCE_COEF * pref + POPULARITY_COEF * doc.popularity
++
++    def _pool(self, index, store, terms, preferences, source, require_text):
++        text_scores = {}
++        for term in terms:
++            for doc_id, field in index.get(term, {}).items():
++                text_scores[doc_id] = text_scores.get(doc_id, 0.0) + field
++        entries = []
++        candidate_ids = set(text_scores)
++        if not require_text and preferences:
++            for doc in store.values():
++                if sum(preferences.get(tag, 0.0) for tag in doc.tags) > 0:
++                    candidate_ids.add(doc.id)
++        for doc_id in candidate_ids:
++            doc = store[doc_id]
++            text = text_scores.get(doc.id, 0.0)
++            entries.append(
++                {
++                    "id": doc.id,
++                    "score": round(self._score(doc, text, preferences), 6),
++                    "source": source,
++                    "title": doc.title,
++                }
++            )
++        return heapq.nsmallest(len(entries), entries, key=lambda e: (-e["score"], e["id"]))
++
++    def _mix(self, search_pool, rec_pool, limit, rec_quota):
++        best = {}
++        for entry in search_pool + rec_pool:
++            current = best.get(entry["id"])
++            if current is None or entry["score"] > current["score"]:
++                best[entry["id"]] = entry
++        search_pool = [e for e in search_pool if best[e["id"]] is e]
++        rec_pool = [e for e in rec_pool if best[e["id"]] is e]
++        if rec_quota is None:
++            quota = limit // DEFAULT_REC_QUOTA_DIVISOR
++            adaptive = True
++        else:
++            quota = max(0, min(limit, rec_quota))
++            adaptive = False
++        search_slots = min(len(search_pool), limit - quota)
++        rec_slots = min(len(rec_pool), limit - search_slots)
++        if not adaptive:
++            rec_slots = min(rec_slots, quota)
++        search_slots = min(len(search_pool), limit - rec_slots)
++        chosen_search = search_pool[:search_slots]
++        chosen_rec = rec_pool[:rec_slots]
++        result = []
++        gap = max(1, search_slots // (rec_slots + 1)) if rec_slots else 0
++        rec_iter = iter(chosen_rec)
++        pending = list(chosen_rec)
++        since_rec = 0
++        for entry in chosen_search:
++            result.append(entry)
++            since_rec += 1
++            if pending and since_rec >= gap:
++                result.append(pending.pop(0))
++                since_rec = 0
++        result.extend(pending)
++        return result[:limit]
+ 
+     def search(self, query, limit=10, preferences=None, rec_quota=None,
+                feature_version=FEATURE_VERSION):
++        if feature_version != FEATURE_VERSION:
++            raise FeatureVersionError(
++                "feature version %r does not match %r" % (feature_version, FEATURE_VERSION)
++            )
++        preferences = dict(preferences or {})
+         terms = normalize_query(query)
+         if not terms:
+             return {"status": "empty_query", "results": [],
+                     "normalized_terms": [], "cache_hit": False}
+-        results = []
+-        for doc in self._docs.values():
+-            haystack = set(_tokens(doc.title)) | set(_tokens(doc.body)) \
+-                | set(_tokens(" ".join(doc.tags)))
+-            hits = sum(1 for term in terms if term in haystack)
+-            if hits:
+-                results.append({"id": doc.id, "score": float(hits),
+-                                "source": "search", "title": doc.title})
+-        results.sort(key=lambda e: (-e["score"], e["id"]))
+-        results = results[:limit]
+-        return {"status": "ok" if results else "no_recall",
+-                "results": results, "normalized_terms": terms,
+-                "cache_hit": False}
++        key = (tuple(terms), limit, tuple(sorted(preferences.items())), rec_quota)
++        if key in self._cache:
++            self._hits += 1
++            self._cache.move_to_end(key)
++            cached = self._cache[key]
++            return {"status": cached["status"],
++                    "results": [dict(r) for r in cached["results"]],
++                    "normalized_terms": list(terms), "cache_hit": True}
++        self._misses += 1
++        search_pool = self._pool(self._index, self._docs, terms, preferences, "search", True)
++        rec_pool = self._pool(self._rec_index, self._recs, terms, preferences, "rec", False)
++        results = self._mix(search_pool, rec_pool, limit, rec_quota)
++        status = "ok" if results else "no_recall"
++        payload = {"status": status, "results": results,
++                   "normalized_terms": list(terms), "cache_hit": False}
++        if self.cache_capacity > 0:
++            self._cache[key] = {"status": status,
++                                "results": [dict(r) for r in results]}
++            while len(self._cache) > self.cache_capacity:
++                self._cache.popitem(last=False)
++                self._evictions += 1
++        return payload
+ 
+     def update_document(self, doc):
++        self._check_version(doc)
++        old = self._docs.get(doc.id) or self._recs.get(doc.id)
++        touched = _doc_terms(doc)
++        if old is not None:
++            touched |= _doc_terms(old)
++        self._docs.pop(doc.id, None)
++        self._recs.pop(doc.id, None)
+         if doc.kind == "rec":
+             self._recs[doc.id] = doc
+         else:
+             self._docs[doc.id] = doc
+-        return 0
++        self._rebuild_index()
++        invalidated = 0
++        for key in list(self._cache):
++            terms = set(key[0])
++            result_ids = {r["id"] for r in self._cache[key]["results"]}
++            if terms & touched or doc.id in result_ids:
++                del self._cache[key]
++                invalidated += 1
++        self._invalidations += invalidated
++        return invalidated
+ 
+     def stats(self):
+-        return {"hits": 0, "misses": 0, "evictions": 0,
+-                "invalidations": 0, "size": 0,
+-                "capacity": self.cache_capacity}
++        return {"hits": self._hits, "misses": self._misses,
++                "evictions": self._evictions,
++                "invalidations": self._invalidations,
++                "size": len(self._cache), "capacity": self.cache_capacity}
