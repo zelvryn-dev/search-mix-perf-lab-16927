@@ -1,0 +1,67 @@
+{
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Query understanding: synonyms, pinyin aliases, typo correction",
+      "depends_on": [],
+      "checkpoint": "checkpoints/m1",
+      "tests": "tests/test_m1_query.py",
+      "latency_budget": "normalization linear in query tokens",
+      "memory_cap": "O(query terms)"
+    },
+    {
+      "id": "M2",
+      "title": "Field weighted recall and feature scoring with recency decay",
+      "depends_on": [
+        "M1"
+      ],
+      "checkpoint": "checkpoints/m2",
+      "tests": "tests/test_m2_recall_scoring.py",
+      "latency_budget": "p95 at most 35 ms on seeded corpus",
+      "memory_cap": "peak at most 256 MiB"
+    },
+    {
+      "id": "M3",
+      "title": "Quota mixing and cross pool dedup",
+      "depends_on": [
+        "M2"
+      ],
+      "checkpoint": "checkpoints/m3",
+      "tests": "tests/test_m3_mix.py",
+      "latency_budget": "mix walk linear in pool size",
+      "memory_cap": "O(limit plus pool)"
+    },
+    {
+      "id": "M4",
+      "title": "Normalized query cache, LRU eviction and update invalidation",
+      "depends_on": [
+        "M1",
+        "M3"
+      ],
+      "checkpoint": "checkpoints/m4",
+      "tests": "tests/test_m4_cache.py",
+      "latency_budget": "cache hit path O(limit)",
+      "memory_cap": "entries bounded by capacity"
+    }
+  ],
+  "edges": [
+    [
+      "M1",
+      "M2"
+    ],
+    [
+      "M1",
+      "M4"
+    ],
+    [
+      "M2",
+      "M3"
+    ],
+    [
+      "M3",
+      "M4"
+    ]
+  ],
+  "acyclic": true,
+  "back_edge": "M4 cache key depends on M1 normalized terms"
+}

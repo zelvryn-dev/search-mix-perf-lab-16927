@@ -1,0 +1,16 @@
+{
+  "milestone_id": "M3",
+  "input": {
+    "query": "laptop",
+    "limit": 8,
+    "search_docs": 8,
+    "rec_cards": 4
+  },
+  "expected": {
+    "result_count": 8,
+    "rec_count": 2,
+    "unique_ids": true
+  },
+  "perf_budget": "mix walk linear in candidate pool",
+  "regression_scope": "quota cap, adaptive fill, dedup keeps highest, empty cards"
+}

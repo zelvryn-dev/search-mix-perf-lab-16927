@@ -1,0 +1,16 @@
+{
+  "milestone_id": "M4",
+  "input": {
+    "queries": [
+      "notebook",
+      "laptop"
+    ],
+    "then_update": "document about laptop"
+  },
+  "expected": {
+    "second_query_cache_hit": true,
+    "invalidated_at_least": 1
+  },
+  "perf_budget": "hit path copies at most limit entries",
+  "regression_scope": "LRU eviction order, unrelated entries survive, recompute equals direct"
+}

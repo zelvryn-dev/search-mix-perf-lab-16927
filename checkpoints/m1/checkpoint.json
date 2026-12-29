@@ -1,0 +1,13 @@
+{
+  "milestone_id": "M1",
+  "input": {
+    "query": "The NOTEBOOK, bijiben and laptpo!"
+  },
+  "expected": {
+    "normalized_terms": [
+      "laptop"
+    ]
+  },
+  "perf_budget": "normalization under 1 ms for short queries",
+  "regression_scope": "stopwords, empty query, unknown terms"
+}

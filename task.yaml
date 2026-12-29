@@ -1,0 +1,22 @@
+id: search-mix-perf-lab-16927
+name: search-mix-perf-lab
+category: B4
+domain: search-and-recommendation
+difficulty: hard
+description: Cross module evolution of site search recall, feature scoring, recommendation mixing and cache invalidation under latency and memory bounds.
+instruction: instruction.md
+environment:
+  dockerfile: Dockerfile
+  compose: docker-compose.yml
+  workspace: workspace
+  python: "3.12"
+  dependencies: []
+timeouts:
+  solve_seconds: 14400
+  verify_seconds: 1800
+milestones:
+  - M1
+  - M2
+  - M3
+  - M4
+license: MIT

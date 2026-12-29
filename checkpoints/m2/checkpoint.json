@@ -1,0 +1,13 @@
+{
+  "milestone_id": "M2",
+  "input": {
+    "query": "laptop",
+    "docs": "title hit id 2, body hit id 1, same age and popularity"
+  },
+  "expected": {
+    "first_id": 2,
+    "status": "ok"
+  },
+  "perf_budget": "p95 at most 35 ms, throughput at least 400 qps on seed 16927 corpus",
+  "regression_scope": "field weights, decay direction, preference boost, version guard"
+}
