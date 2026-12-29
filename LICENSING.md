@@ -7,7 +7,7 @@ text, the baseline engine, both solution implementations, the
 behavior tests, the evaluation runners and the synthetic corpus
 generator. The corpus is generated locally from seed 16927 by
 `workspace/searchmix/corpus.py`; it contains no real catalog, user,
-click or customer data, no personal information and no credentials.
+click or customer data and no personal information.
 No third party code, text or data was copied into the package.
 
 ## Grant

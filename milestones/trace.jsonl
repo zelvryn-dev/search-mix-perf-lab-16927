@@ -1,0 +1,4 @@
+{"input_tokens": 1918, "milestone_id": "M1", "output_tokens": 37, "timestamp": "2026-12-29T06:54:04.348574Z", "wait_ms": 0.096}
+{"input_tokens": 1940, "milestone_id": "M2", "output_tokens": 36, "timestamp": "2026-12-29T06:54:04.348935Z", "wait_ms": 0.257}
+{"input_tokens": 1932, "milestone_id": "M3", "output_tokens": 48, "timestamp": "2026-12-29T06:54:04.349338Z", "wait_ms": 0.194}
+{"input_tokens": 1939, "milestone_id": "M4", "output_tokens": 50, "timestamp": "2026-12-29T06:54:04.349668Z", "wait_ms": 0.108}

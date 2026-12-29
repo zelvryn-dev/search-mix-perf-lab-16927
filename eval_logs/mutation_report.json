@@ -1,0 +1,177 @@
+{
+  "seed": 16927,
+  "total_mutants": 28,
+  "detected": 28,
+  "detection_rate": 1.0,
+  "runtime_s": 2.418,
+  "results": [
+    {
+      "mutant": "title_weight_weakened",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.091
+    },
+    {
+      "mutant": "tag_weight_weakened",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.09
+    },
+    {
+      "mutant": "body_weight_inflated",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.09
+    },
+    {
+      "mutant": "half_life_stretched",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.087
+    },
+    {
+      "mutant": "preference_coef_zeroed",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.089
+    },
+    {
+      "mutant": "preference_sign_flipped",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.083
+    },
+    {
+      "mutant": "popularity_coef_zeroed",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.082
+    },
+    {
+      "mutant": "tie_break_reversed",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.083
+    },
+    {
+      "mutant": "decay_age_sign_flipped",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.082
+    },
+    {
+      "mutant": "quota_divisor_halved",
+      "tests": "test_m3*.py",
+      "status": "detected",
+      "elapsed_s": 0.082
+    },
+    {
+      "mutant": "quota_zeroed",
+      "tests": "test_m3*.py",
+      "status": "detected",
+      "elapsed_s": 0.087
+    },
+    {
+      "mutant": "search_slots_overfilled",
+      "tests": "test_m3*.py",
+      "status": "detected",
+      "elapsed_s": 0.09
+    },
+    {
+      "mutant": "dedup_keeps_lower",
+      "tests": "test_m3*.py",
+      "status": "detected",
+      "elapsed_s": 0.09
+    },
+    {
+      "mutant": "dedup_last_wins",
+      "tests": "test_m3*.py",
+      "status": "detected",
+      "elapsed_s": 0.086
+    },
+    {
+      "mutant": "cache_key_ignores_limit",
+      "tests": "test_m4*.py",
+      "status": "detected",
+      "elapsed_s": 0.084
+    },
+    {
+      "mutant": "cache_key_ignores_preferences",
+      "tests": "test_m4*.py",
+      "status": "detected",
+      "elapsed_s": 0.085
+    },
+    {
+      "mutant": "cache_key_raw_query",
+      "tests": "test_m4*.py",
+      "status": "detected",
+      "elapsed_s": 0.086
+    },
+    {
+      "mutant": "cache_hit_flag_hidden",
+      "tests": "test_m4*.py",
+      "status": "detected",
+      "elapsed_s": 0.086
+    },
+    {
+      "mutant": "eviction_mru_instead_of_lru",
+      "tests": "test_m4*.py",
+      "status": "detected",
+      "elapsed_s": 0.085
+    },
+    {
+      "mutant": "invalidation_disabled",
+      "tests": "test_m4*.py",
+      "status": "detected",
+      "elapsed_s": 0.084
+    },
+    {
+      "mutant": "document_version_guard_off",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.084
+    },
+    {
+      "mutant": "request_version_guard_off",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.083
+    },
+    {
+      "mutant": "stopwords_kept",
+      "tests": "test_m1*.py",
+      "status": "detected",
+      "elapsed_s": 0.09
+    },
+    {
+      "mutant": "synonym_notebook_dropped",
+      "tests": "test_m1*.py",
+      "status": "detected",
+      "elapsed_s": 0.086
+    },
+    {
+      "mutant": "pinyin_bijiben_dropped",
+      "tests": "test_m1*.py",
+      "status": "detected",
+      "elapsed_s": 0.082
+    },
+    {
+      "mutant": "typo_correction_disabled",
+      "tests": "test_m1*.py",
+      "status": "detected",
+      "elapsed_s": 0.086
+    },
+    {
+      "mutant": "empty_status_wrong",
+      "tests": "test_m1*.py",
+      "status": "detected",
+      "elapsed_s": 0.085
+    },
+    {
+      "mutant": "no_recall_status_wrong",
+      "tests": "test_m2*.py",
+      "status": "detected",
+      "elapsed_s": 0.085
+    }
+  ]
+}

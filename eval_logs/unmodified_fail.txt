@@ -1,0 +1,383 @@
+variant=nop patch=none exit=1 elapsed_s=4.52
+....F.F.F..FFFF..F.F.F.FFFFFFFFFFEF.FF.F.F....F..FFFF.FF..F
+======================================================================
+ERROR: test_cards_interleave_not_clustered_at_end (test_m3_mix.MixTests.test_cards_interleave_not_clustered_at_end)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 40, in test_cards_interleave_not_clustered_at_end
+    first_rec = next(i for i, r in enumerate(results)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+FAIL: test_canonical_query_recalls_synonym_document (test_m1_query.QueryUnderstandingTests.test_canonical_query_recalls_synonym_document)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m1_query.py", line 67, in test_canonical_query_recalls_synonym_document
+    self.assertEqual([r["id"] for r in result["results"]], [8])
+AssertionError: Lists differ: [] != [8]
+
+Second list contains 1 additional elements.
+First extra element 0:
+8
+
+- []
++ [8]
+?  +
+
+
+======================================================================
+FAIL: test_duplicate_terms_count_once (test_m1_query.QueryUnderstandingTests.test_duplicate_terms_count_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m1_query.py", line 40, in test_duplicate_terms_count_once
+    self.assertEqual(normalize_query("laptop notebook bijiben laptop"),
+AssertionError: Lists differ: ['laptop', 'notebook', 'bijiben'] != ['laptop']
+
+First list contains 2 additional elements.
+First extra element 1:
+'notebook'
+
+- ['laptop', 'notebook', 'bijiben']
++ ['laptop']
+
+======================================================================
+FAIL: test_pinyin_alias_maps_to_canonical (test_m1_query.QueryUnderstandingTests.test_pinyin_alias_maps_to_canonical)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m1_query.py", line 19, in test_pinyin_alias_maps_to_canonical
+    self.assertEqual(normalize_query("bijiben"), ["laptop"])
+AssertionError: Lists differ: ['bijiben'] != ['laptop']
+
+First differing element 0:
+'bijiben'
+'laptop'
+
+- ['bijiben']
++ ['laptop']
+
+======================================================================
+FAIL: test_synonym_maps_to_canonical (test_m1_query.QueryUnderstandingTests.test_synonym_maps_to_canonical)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m1_query.py", line 14, in test_synonym_maps_to_canonical
+    self.assertEqual(normalize_query("notebook"), ["laptop"])
+AssertionError: Lists differ: ['notebook'] != ['laptop']
+
+First differing element 0:
+'notebook'
+'laptop'
+
+- ['notebook']
++ ['laptop']
+
+======================================================================
+FAIL: test_synonym_query_recalls_canonical_document (test_m1_query.QueryUnderstandingTests.test_synonym_query_recalls_canonical_document)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m1_query.py", line 61, in test_synonym_query_recalls_canonical_document
+    self.assertEqual([r["id"] for r in result["results"]], [7])
+AssertionError: Lists differ: [] != [7]
+
+Second list contains 1 additional elements.
+First extra element 0:
+7
+
+- []
++ [7]
+?  +
+
+
+======================================================================
+FAIL: test_typo_deletion_and_substitution_corrected (test_m1_query.QueryUnderstandingTests.test_typo_deletion_and_substitution_corrected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m1_query.py", line 28, in test_typo_deletion_and_substitution_corrected
+    self.assertEqual(normalize_query("laptp"), ["laptop"])
+AssertionError: Lists differ: ['laptp'] != ['laptop']
+
+First differing element 0:
+'laptp'
+'laptop'
+
+- ['laptp']
++ ['laptop']
+?       +
+
+
+======================================================================
+FAIL: test_typo_transposition_corrected (test_m1_query.QueryUnderstandingTests.test_typo_transposition_corrected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m1_query.py", line 24, in test_typo_transposition_corrected
+    self.assertEqual(normalize_query("laptpo"), ["laptop"])
+AssertionError: Lists differ: ['laptpo'] != ['laptop']
+
+First differing element 0:
+'laptpo'
+'laptop'
+
+- ['laptpo']
+?        -
+
++ ['laptop']
+?       +
+
+
+======================================================================
+FAIL: test_exact_score_formula_fresh_document (test_m2_recall_scoring.RecallScoringTests.test_exact_score_formula_fresh_document)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 46, in test_exact_score_formula_fresh_document
+    self.assertAlmostEqual(result["results"][0]["score"],
+AssertionError: 1.0 != 7.3 within 6 places (6.3 difference)
+
+======================================================================
+FAIL: test_multi_term_recall_sums_fields (test_m2_recall_scoring.RecallScoringTests.test_multi_term_recall_sums_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 90, in test_multi_term_recall_sums_fields
+    self.assertEqual(results[0]["id"], 2)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_popularity_breaks_text_tie (test_m2_recall_scoring.RecallScoringTests.test_popularity_breaks_text_tie)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 76, in test_popularity_breaks_text_tie
+    self.assertEqual(ids, [2, 1])
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+======================================================================
+FAIL: test_preference_boost_reorders (test_m2_recall_scoring.RecallScoringTests.test_preference_boost_reorders)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 68, in test_preference_boost_reorders
+    self.assertEqual(boosted, [2, 1])
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+======================================================================
+FAIL: test_recency_decay_direction_and_amount (test_m2_recall_scoring.RecallScoringTests.test_recency_decay_direction_and_amount)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 55, in test_recency_decay_direction_and_amount
+    self.assertEqual([r["id"] for r in results], [2, 1])
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+======================================================================
+FAIL: test_stale_document_version_rejected (test_m2_recall_scoring.RecallScoringTests.test_stale_document_version_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 105, in test_stale_document_version_rejected
+    with self.assertRaises(FeatureVersionError):
+AssertionError: FeatureVersionError not raised
+
+======================================================================
+FAIL: test_stale_rec_version_rejected (test_m2_recall_scoring.RecallScoringTests.test_stale_rec_version_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 109, in test_stale_rec_version_rejected
+    with self.assertRaises(FeatureVersionError):
+AssertionError: FeatureVersionError not raised
+
+======================================================================
+FAIL: test_stale_request_version_rejected (test_m2_recall_scoring.RecallScoringTests.test_stale_request_version_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 115, in test_stale_request_version_rejected
+    with self.assertRaises(FeatureVersionError):
+AssertionError: FeatureVersionError not raised
+
+======================================================================
+FAIL: test_tag_hit_outranks_body_hit (test_m2_recall_scoring.RecallScoringTests.test_tag_hit_outranks_body_hit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 32, in test_tag_hit_outranks_body_hit
+    self.assertEqual(ids, [2, 1])
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+======================================================================
+FAIL: test_title_hit_outranks_body_hit (test_m2_recall_scoring.RecallScoringTests.test_title_hit_outranks_body_hit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 24, in test_title_hit_outranks_body_hit
+    self.assertEqual(ids, [2, 1])
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+======================================================================
+FAIL: test_title_hit_outranks_tag_hit (test_m2_recall_scoring.RecallScoringTests.test_title_hit_outranks_tag_hit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m2_recall_scoring.py", line 40, in test_title_hit_outranks_tag_hit
+    self.assertEqual(ids, [2, 1])
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+======================================================================
+FAIL: test_adaptive_fill_when_search_short (test_m3_mix.MixTests.test_adaptive_fill_when_search_short)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 59, in test_adaptive_fill_when_search_short
+    self.assertEqual(len(results), 8)
+AssertionError: 2 != 8
+
+======================================================================
+FAIL: test_card_eligible_by_preference_only (test_m3_mix.MixTests.test_card_eligible_by_preference_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 108, in test_card_eligible_by_preference_only
+    self.assertIn(101, [r["id"] for r in results])
+AssertionError: 101 not found in [1, 2, 3, 4, 5, 6]
+
+======================================================================
+FAIL: test_dedup_keeps_highest_and_refills (test_m3_mix.MixTests.test_dedup_keeps_highest_and_refills)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 85, in test_dedup_keeps_highest_and_refills
+    self.assertEqual(kept[0]["source"], "rec")
+AssertionError: 'search' != 'rec'
+- search
++ rec
+
+
+======================================================================
+FAIL: test_default_quota_limit_eight (test_m3_mix.MixTests.test_default_quota_limit_eight)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 29, in test_default_quota_limit_eight
+    self.assertEqual(sum(1 for r in results if r["source"] == "rec"), 2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_default_quota_limit_ten (test_m3_mix.MixTests.test_default_quota_limit_ten)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 35, in test_default_quota_limit_ten
+    self.assertEqual(sum(1 for r in results if r["source"] == "rec"), 2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_explicit_quota_is_hard_cap (test_m3_mix.MixTests.test_explicit_quota_is_hard_cap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 53, in test_explicit_quota_is_hard_cap
+    self.assertEqual(len(results), 4)
+AssertionError: 2 != 4
+
+======================================================================
+FAIL: test_search_fills_when_cards_short (test_m3_mix.MixTests.test_search_fills_when_cards_short)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 66, in test_search_fills_when_cards_short
+    self.assertEqual(sum(1 for r in results if r["source"] == "rec"), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_lru_eviction_order (test_m4_cache.CacheTests.test_lru_eviction_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m4_cache.py", line 68, in test_lru_eviction_order
+    self.assertEqual(engine.stats()["evictions"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_repeat_query_hits_with_identical_results (test_m4_cache.CacheTests.test_repeat_query_hits_with_identical_results)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m4_cache.py", line 27, in test_repeat_query_hits_with_identical_results
+    self.assertTrue(second["cache_hit"])
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_stale_version_update_rejected_and_cache_kept (test_m4_cache.CacheTests.test_stale_version_update_rejected_and_cache_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m4_cache.py", line 110, in test_stale_version_update_rejected_and_cache_kept
+    with self.assertRaises(FeatureVersionError):
+AssertionError: FeatureVersionError not raised
+
+======================================================================
+FAIL: test_stats_shape (test_m4_cache.CacheTests.test_stats_shape)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m4_cache.py", line 123, in test_stats_shape
+    self.assertEqual(stats["size"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_synonym_and_typo_share_canonical_entry (test_m4_cache.CacheTests.test_synonym_and_typo_share_canonical_entry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m4_cache.py", line 36, in test_synonym_and_typo_share_canonical_entry
+    self.assertTrue(engine.search("laptop")["cache_hit"])
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_update_invalidates_intersecting_entry (test_m4_cache.CacheTests.test_update_invalidates_intersecting_entry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m4_cache.py", line 86, in test_update_invalidates_intersecting_entry
+    self.assertGreaterEqual(dropped, 1)
+AssertionError: 0 not greater than or equal to 1
+
+======================================================================
+FAIL: test_update_new_document_invalidates_no_recall_entry (test_m4_cache.CacheTests.test_update_new_document_invalidates_no_recall_entry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m4_cache.py", line 104, in test_update_new_document_invalidates_no_recall_entry
+    self.assertGreaterEqual(dropped, 1)
+AssertionError: 0 not greater than or equal to 1
+
+======================================================================
+FAIL: test_seeded_corpus_latency_throughput_memory (test_perf_bounds.PerfBoundsTests.test_seeded_corpus_latency_throughput_memory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_perf_bounds.py", line 38, in test_seeded_corpus_latency_throughput_memory
+    self.assertGreaterEqual(len(queries) / elapsed, 400.0,
+AssertionError: 156.4689017660688 not greater than or equal to 400.0 : throughput 156.5 qps
+
+----------------------------------------------------------------------
+Ran 59 tests in 4.391s
+
+FAILED (failures=33, errors=1)

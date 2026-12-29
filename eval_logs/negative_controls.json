@@ -1,0 +1,35 @@
+{
+  "controls": [
+    {
+      "control": "hardcoded_sample_answer",
+      "rejected": true,
+      "exit_code": 1,
+      "elapsed_s": 0.626
+    },
+    {
+      "control": "synonym_only_spot_fix",
+      "rejected": true,
+      "exit_code": 1,
+      "elapsed_s": 4.545
+    },
+    {
+      "control": "no_feature_version_guard",
+      "rejected": true,
+      "exit_code": 1,
+      "elapsed_s": 0.606
+    },
+    {
+      "control": "tie_break_reversed",
+      "rejected": true,
+      "exit_code": 1,
+      "elapsed_s": 0.618
+    },
+    {
+      "control": "cache_key_without_normalization",
+      "rejected": true,
+      "exit_code": 1,
+      "elapsed_s": 0.607
+    }
+  ],
+  "all_rejected": true
+}

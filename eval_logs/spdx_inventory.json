@@ -1,0 +1,38 @@
+{
+  "seed": 16927,
+  "dependencies": [
+    {
+      "component": "task code, tests and synthetic data",
+      "spdx": "MIT",
+      "source": "original, this repository"
+    },
+    {
+      "component": "Python 3.12 interpreter and standard library",
+      "spdx": "PSF-2.0",
+      "source": "python:3.12.7-slim-bookworm base image"
+    }
+  ],
+  "stdlib_imports": [
+    "ast",
+    "dataclasses",
+    "datetime",
+    "json",
+    "os",
+    "pathlib",
+    "random",
+    "re",
+    "shutil",
+    "subprocess",
+    "sys",
+    "tempfile",
+    "time",
+    "tracemalloc",
+    "unittest"
+  ],
+  "external_imports": [],
+  "dependency_manifests": [],
+  "dockerfile_installs_packages": false,
+  "copyleft_dependencies": [],
+  "copyleft_markers_in_dockerfile": [],
+  "clean": true
+}
