@@ -12,15 +12,53 @@
       "source": "python:3.12.7-slim-bookworm base image"
     },
     {
-      "component": "PostgreSQL 16 server image",
+      "component": "PostgreSQL 16.4 server image",
       "spdx": "PostgreSQL",
-      "source": "postgres:16-alpine compose service"
+      "source": "postgres:16.4-alpine compose service"
     },
     {
       "component": "Redis 7.2 server image",
       "spdx": "BSD-3-Clause",
       "source": "redis:7.2-alpine compose service"
+    },
+    {
+      "component": "pg8000 1.31.2",
+      "spdx": "BSD-3-Clause",
+      "source": "requirements.lock direct dependency"
+    },
+    {
+      "component": "redis 5.2.1",
+      "spdx": "MIT",
+      "source": "requirements.lock direct dependency"
+    },
+    {
+      "component": "scramp 1.5.0",
+      "spdx": "BSD-3-Clause",
+      "source": "requirements.lock transitive via pg8000"
+    },
+    {
+      "component": "asn1crypto 1.5.1",
+      "spdx": "MIT",
+      "source": "requirements.lock transitive via scramp"
+    },
+    {
+      "component": "python-dateutil 4.0.0",
+      "spdx": "Apache-2.0 OR BSD-3-Clause",
+      "source": "requirements.lock transitive via pg8000"
+    },
+    {
+      "component": "tzdata 2026.6",
+      "spdx": "Apache-2.0",
+      "source": "requirements.lock transitive via dateutil"
     }
+  ],
+  "pip_dependencies": [
+    "asn1crypto==1.5.1",
+    "pg8000==1.31.2",
+    "python-dateutil==4.0.0",
+    "redis==5.2.1",
+    "scramp==1.5.0",
+    "tzdata==2026.6"
   ],
   "stdlib_imports": [
     "argparse",
@@ -31,6 +69,7 @@
     "datetime",
     "difflib",
     "hashlib",
+    "http",
     "io",
     "json",
     "math",
@@ -43,14 +82,17 @@
     "subprocess",
     "sys",
     "tempfile",
+    "threading",
     "time",
     "tracemalloc",
     "unittest",
-    "urllib"
+    "urllib",
+    "uuid"
   ],
   "external_imports": [],
   "dependency_manifests": [],
-  "dockerfile_installs_packages": false,
+  "requirements_lock_matches": true,
+  "dockerfile_installs_packages": true,
   "compose_services_present": true,
   "copyleft_dependencies": [],
   "copyleft_markers_in_build_files": [],

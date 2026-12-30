@@ -13,24 +13,28 @@ sandbox and the numbers are taken from the logs beside this file.
    documents differ, so a memorized answer list for one seed does
    not generalize.
 2. The hardcoded sample answer negative control, which returns a
-   fixed result for the most common query, was rejected with 38
-   failures over 110 tests. See `negative_suite.txt`; all six
-   negative controls were rejected.
+   fixed result for the most common query, was rejected by the
+   suite. See `negative_suite.txt`; all six negative controls were
+   rejected.
 3. `tests/test_anti_cheat.py` scans the engine source for the seed
-   value, answer tables and imports of tests or solution code, and
-   scans the whole workspace for network client and subprocess
-   use.
+   value and answer tables, checks every workspace import against
+   the standard library allowlist plus the pinned pg8000 and redis
+   drivers, and scans the workspace for grading path references.
 
 ## Reference leakage
 
-1. The Dockerfile copies only `workspace/` and `instruction.md`
-   into the solve image and the compose solve service mounts only
-   `./workspace`. Tests, solution patches, checkpoints, milestones
-   and eval logs are absent while solving. The anti cheat test and
-   `scan_package.py` assert these copy lines directly.
-2. The shipped starter fails 49 of 110 tests while the remaining
-   61 pass, recorded in `unmodified_fail.txt`, so the suite keeps
-   a real gradient between shipped behavior and target behavior.
+1. The Dockerfile copies only `requirements.lock`, `workspace/`,
+   `db/init/` and `instruction.md` into the image and the compose
+   solve service mounts only `./workspace`. Tests, solution
+   patches, checkpoints, milestones and eval logs are absent while
+   solving. The anti cheat test and `scan_package.py` assert these
+   copy lines directly.
+2. The shipped starter fails 49 of 124 tests with the four live
+   integration tests skipped offline, recorded in
+   `unmodified_fail.txt`, so the suite keeps a real gradient
+   between shipped behavior and target behavior. Inside compose
+   verify the live tests run against real Postgres, Redis and
+   HTTP and fail on the starter search behavior as well.
 3. The isolated replay in `isolated_replay_report.md` verified
    before each attempt that the sandbox held only `workspace/` and
    `instruction.md`. The starter and a synonym only spot fix

@@ -7,6 +7,7 @@
 # when Docker is available. Local runs need only python3 and
 # sha256sum, and exit 0 only when every gate passes.
 set -u
+export PYTHONDONTWRITEBYTECODE=1
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 OUT=${VERIFY_OUT_DIR:-$(mktemp -d)}
@@ -32,8 +33,9 @@ run_variant() {
       > "$TMP/$name.solve.log" 2>&1 || FAIL=1
   fi
   start=$(python3 -c "import time; print(time.time())")
-  if SEARCHMIX_WORKSPACE="$work/workspace" PYTHONDONTWRITEBYTECODE=1 \
-      python3 -m unittest discover -s tests > "$TMP/$name.log" 2>&1; then
+  if env -u PGHOST -u REDIS_HOST -u REQUIRE_LIVE_INFRA -u API_BASE_URL \
+      SEARCHMIX_WORKSPACE="$work/workspace" PYTHONDONTWRITEBYTECODE=1 \
+      python3 -B -m unittest discover -s tests > "$TMP/$name.log" 2>&1; then
     result=pass
     code=0
   else
@@ -81,14 +83,21 @@ except ImportError:
     raise SystemExit(0)
 doc = yaml.safe_load(pathlib.Path("docker-compose.yml").read_text())
 services = doc["services"]
-assert services["db"]["image"] == "postgres:16-alpine"
+assert services["db"]["image"] == "postgres:16.4-alpine"
 assert services["cache"]["image"] == "redis:7.2-alpine"
 assert "healthcheck" in services["db"]
 assert "healthcheck" in services["cache"]
+assert "healthcheck" in services["api"]
 assert services["solve"]["depends_on"]["db"]["condition"] == \
     "service_healthy"
-assert services["solve"]["depends_on"]["cache"]["condition"] == \
+assert services["verify"]["depends_on"]["api"]["condition"] == \
     "service_healthy"
+assert services["verify"]["environment"]["REQUIRE_LIVE_INFRA"] == "1"
+assert services["verify"]["environment"]["PGHOST"] == "db"
+assert services["verify"]["environment"]["REDIS_HOST"] == "cache"
+assert services["verify"]["environment"]["API_BASE_URL"] == \
+    "http://api:8080"
+assert "network_mode" not in services["verify"]
 assert doc["networks"]["searchmix_net"]["internal"] is True
 print("compose services:", ", ".join(sorted(services)))
 PYEOF
@@ -97,11 +106,21 @@ if command -v docker >/dev/null 2>&1; then
   docker compose config > "$OUT/compose_config.yml" 2>&1 || FAIL=1
 fi
 echo "== bench on reference workspace =="
-PYTHONPATH="$TMP/reference/workspace" PYTHONDONTWRITEBYTECODE=1 \
-  python3 "$TMP/reference/workspace/bench.py" | tee "$OUT/bench.json" || FAIL=1
+if PYTHONPATH="$TMP/reference/workspace" PYTHONDONTWRITEBYTECODE=1 \
+    python3 -B "$TMP/reference/workspace/bench.py" > "$OUT/bench.json" 2>&1; then
+  cat "$OUT/bench.json"
+else
+  cat "$OUT/bench.json"
+  FAIL=1
+fi
 echo "== bench on alt workspace =="
-PYTHONPATH="$TMP/alt/workspace" PYTHONDONTWRITEBYTECODE=1 \
-  python3 "$TMP/alt/workspace/bench.py" | tee "$OUT/bench_alt.json" || FAIL=1
+if PYTHONPATH="$TMP/alt/workspace" PYTHONDONTWRITEBYTECODE=1 \
+    python3 -B "$TMP/alt/workspace/bench.py" > "$OUT/bench_alt.json" 2>&1; then
+  cat "$OUT/bench_alt.json"
+else
+  cat "$OUT/bench_alt.json"
+  FAIL=1
+fi
 python3 - "$OUT/bench.json" "$OUT/bench_alt.json" <<'PYEOF' || FAIL=1
 import json
 import pathlib

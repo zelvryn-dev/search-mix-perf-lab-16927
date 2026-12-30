@@ -141,23 +141,33 @@ M1 query understanding feeds M2 recall and scoring, and also feeds
 M4 because the cache key is the normalized term tuple. M2 feeds M3
 mixing. M3 feeds M4 because cached payloads are mixed lists.
 Edges: M1 to M2, M1 to M4, M2 to M3, M3 to M4. The graph is in
-`milestones/DAG.json`, checkpoints with input, expected output,
+`milestones/DAG.json`, and checkpoints with input, expected output,
 performance budget and regression scope live in `checkpoints/m1`
-through `checkpoints/m4`, and `milestones/trace.jsonl` records
-timestamp, wait_ms, input_tokens, output_tokens and milestone_id
-per milestone.
+through `checkpoints/m4`. Each checkpoint also carries a
+`verify.sh` that runs its milestone test module and preserves the
+exit code.
 
 ## Environment and rules
 
-Python 3.12 standard library only, offline, no pip installs. The
-solve container mounts only `workspace/`; tests, solution patches
-and checkpoints are not present while solving. The compose stack
-also runs Postgres and Redis backing services with healthchecks on
-an internal network, with schema and seed SQL under `db/init/`;
-the serving package carries the matching statement builders and
-cache key code, and the graded behavior runs in process without a
-live database connection. All data is seeded and generated
-locally; there is no real catalog or user data. Determinism is
-part of the contract: no wall clock in result ordering, no
-unseeded randomness, no dict iteration order leaks into result
-ordering.
+Python 3.12 with two pinned drivers from `requirements.lock`:
+pg8000 1.31.2 for Postgres and redis 5.2.1 for Redis, installed
+into the image at build time. The solve container mounts only
+`workspace/`; tests, solution patches and checkpoints are not
+present while solving. The compose stack runs Postgres 16.4 and
+Redis 7.2 with healthchecks on an internal network, one schema
+plus seed file under `db/init/`, an api service serving real HTTP
+on port 8080, and a verify service that runs the full suite with
+live infrastructure required. When PGHOST is present the package
+connects through pg8000.dbapi and executes real SQL and
+transactions; when REDIS_HOST is present it executes real Redis
+commands through redis.Redis; the HTTP service is a
+ThreadingHTTPServer whose search callback is late bound into the
+installed core, so POST /search, POST /documents, GET /stats and
+GET /health all reflect the current implementation. The health
+endpoint probes Postgres with SELECT 1 and Redis with PING on
+every request. A served search writes its mixed payload to Redis
+once with a bounded TTL and records one query log row in
+Postgres. All data is seeded and generated locally; there is no
+real catalog or user data. Determinism is part of the contract:
+no wall clock in result ordering, no unseeded randomness, no dict
+iteration order leaks into result ordering.

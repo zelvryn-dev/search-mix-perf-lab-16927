@@ -67,6 +67,14 @@ class ServiceConfig:
     redis_url: str = "redis://cache:6379/0"
     cache_ttl_seconds: int = 300
     statement_timeout_ms: int = 2000
+    pg_host: str = ""
+    pg_port: int = 5432
+    pg_database: str = "searchmix"
+    pg_user: str = "searchmix"
+    redis_host: str = ""
+    redis_port: int = 6379
+    api_host: str = "0.0.0.0"
+    api_port: int = 8080
 
     def validate(self):
         if not self.database_url.startswith(("postgres://", "postgresql://")):
@@ -77,6 +85,12 @@ class ServiceConfig:
             raise ValueError("cache_ttl_seconds must be positive")
         if self.statement_timeout_ms <= 0:
             raise ValueError("statement_timeout_ms must be positive")
+        if not 1 <= self.pg_port <= 65535:
+            raise ValueError("pg_port must sit within 1 to 65535")
+        if not 1 <= self.redis_port <= 65535:
+            raise ValueError("redis_port must sit within 1 to 65535")
+        if not 1 <= self.api_port <= 65535:
+            raise ValueError("api_port must sit within 1 to 65535")
         return self
 
 
@@ -118,6 +132,14 @@ def service_config_from_env(env=None):
         redis_url=env.get("REDIS_URL", ServiceConfig.redis_url),
         cache_ttl_seconds=_env_int(env, "SEARCHMIX_CACHE_TTL", 300),
         statement_timeout_ms=_env_int(env, "SEARCHMIX_STMT_TIMEOUT_MS", 2000),
+        pg_host=env.get("PGHOST", ""),
+        pg_port=_env_int(env, "PGPORT", 5432),
+        pg_database=env.get("PGDATABASE", "searchmix"),
+        pg_user=env.get("PGUSER", "searchmix"),
+        redis_host=env.get("REDIS_HOST", ""),
+        redis_port=_env_int(env, "REDIS_PORT", 6379),
+        api_host=env.get("API_HOST", "0.0.0.0"),
+        api_port=_env_int(env, "API_PORT", 8080),
     ).validate()
 
 
@@ -129,6 +151,9 @@ def describe_config(engine, bench, service):
         "bench seed=%d docs=%d recs=%d queries=%d p95_budget_ms=%.1f"
         % (bench.seed, bench.n_docs, bench.n_recs, bench.n_queries,
            bench.p95_budget_ms),
-        "service cache_ttl_seconds=%d statement_timeout_ms=%d"
-        % (service.cache_ttl_seconds, service.statement_timeout_ms),
+        "service cache_ttl_seconds=%d statement_timeout_ms=%d "
+        "pg_host=%s redis_host=%s api_port=%d"
+        % (service.cache_ttl_seconds, service.statement_timeout_ms,
+           service.pg_host or "unset", service.redis_host or "unset",
+           service.api_port),
     ]

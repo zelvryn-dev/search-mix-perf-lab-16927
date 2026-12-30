@@ -1,5 +1,5 @@
-variant=nop mode=none exit=1 elapsed_s=0.66
-....F.FFFFF.F..F.F.F.FFFFFFF.F.F..FFFF..F.F.F.FFFFFFFFFFFF.FF.F.F....F..FFFF.FF...............................
+variant=nop mode=none exit=1 elapsed_s=2.33
+.....F.FFFFF.F..F.F.F.FFFFFFssssF.F.F..FFFF..F.F.F.FFFFFFFFFFFF.FF.F.F....F..FFFF.FF........................................
 ======================================================================
 FAIL: test_capacity_one_thrash_recomputes (test_boundaries_extra.CacheBoundaryTests.test_capacity_one_thrash_recomputes)
 ----------------------------------------------------------------------
@@ -535,6 +535,6 @@ Traceback (most recent call last):
 AssertionError: 0 not greater than or equal to 1
 
 ----------------------------------------------------------------------
-Ran 110 tests in 0.481s
+Ran 124 tests in 2.089s
 
-FAILED (failures=49)
+FAILED (failures=49, skipped=4)

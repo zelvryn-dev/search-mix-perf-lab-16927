@@ -1,8 +1,8 @@
 diff --git a/workspace/searchmix/cache_store.py b/workspace/searchmix/cache_store.py
-index 03d0b00..477556b 100644
+index cdee02c..4da936f 100644
 --- a/workspace/searchmix/cache_store.py
 +++ b/workspace/searchmix/cache_store.py
-@@ -149,3 +149,60 @@ class RedisCacheStore:
+@@ -151,3 +151,60 @@ class RedisCacheStore:
              "tls": self.connection["tls"],
              "ttl_seconds": self.ttl_seconds,
          }

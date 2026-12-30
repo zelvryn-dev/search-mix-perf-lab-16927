@@ -19,19 +19,26 @@ boundary rules.
 
 ## Layout
 
-1. `task.yaml`, `instruction.md`, `Dockerfile` and
-   `docker-compose.yml` sit at the root. The solve service mounts
-   only `workspace/`, so the solving container never sees tests,
-   solution patches or checkpoints. The verify service mounts the
-   whole repository. Postgres (`postgres:16-alpine`) and Redis
-   (`redis:7.2-alpine`) run as backing services with healthchecks
-   on an internal network; `db/init/` holds the SQL schema and seed
-   rows mounted into the Postgres init directory.
+1. `task.yaml`, `instruction.md`, `Dockerfile`,
+   `requirements.lock` and `docker-compose.yml` sit at the root.
+   The solve service mounts only `workspace/`, so the solving
+   container never sees tests, solution patches or checkpoints.
+   The verify service mounts the whole repository and runs the
+   full suite with live infrastructure required. Postgres
+   (`postgres:16.4-alpine`) and Redis (`redis:7.2-alpine`) run as
+   backing services with healthchecks on an internal network;
+   `db/init/` holds the single SQL schema and seed file mounted
+   into the Postgres init directory. The api service serves real
+   HTTP on port 8080 with a `/health` probe that checks Postgres
+   and Redis on every request.
 2. `workspace/searchmix/` is the serving package: `core.py` holds
    the engine, `text.py` tokenization, `corpus.py` the seeded
-   corpus generator, and sibling modules cover configuration,
-   models, validation, Postgres statement builders, cache keys and
-   stores, metrics, serialization, pagination, reporting, the CLI
+   corpus generator, `pg_store.py` the pg8000 Postgres store,
+   `redis_cache.py` the redis.Redis shared cache,
+   `http_service.py` the ThreadingHTTPServer shell and
+   `service.py` the wiring, with sibling modules for
+   configuration, models, validation, statement builders, cache
+   keys, metrics, serialization, pagination, reporting, the CLI
    and the bench harness. `workspace/fixtures/` holds sample
    documents and queries. `workspace/bench.py` is the bench entry.
 3. `solution/solve.sh` applies `solution/reference.patch`, or
@@ -40,21 +47,25 @@ boundary rules.
    Python standard library. The alt implementation uses a
    different architecture and passes the same behavior tests.
 4. `tests/` contains behavior grading tests split by milestone,
-   plus boundary, platform module, performance bound and anti
-   cheat tests. `tests/test.sh` is the executable entry point.
-5. `milestones/DAG.json` and `milestones/trace.jsonl` describe the
-   milestone graph and its measured timing record.
+   plus boundary, platform module, service module, performance
+   bound, anti cheat and live integration tests. The live tests
+   run whenever REQUIRE_LIVE_INFRA=1 or PGHOST is present and
+   check Postgres rows, Redis keys and TTLs and HTTP round trips
+   with native clients. `tests/test.sh` is the executable entry.
+5. `milestones/DAG.json` describes the milestone graph.
    `checkpoints/m1` to `checkpoints/m4` hold per milestone input,
-   expected output, performance budget, regression scope and an
-   executable `check.sh`.
+   expected output, performance budget, regression scope, an
+   executable `check.sh` and a `verify.sh` that preserves the
+   test exit code.
 6. `eval_logs/` holds the verification entrypoint
    `eval_logs/run_verify.sh`, run logs for the starter, reference
    and alt variants, and the negative control, mutation, milestone
    replay, isolated replay, package scan, anti cheat and SPDX
    reports.
-7. `LICENSE` and `LICENSING.md` carry the MIT grant, the SPDX
-   dependency table and the provenance statement. `SHA256SUMS` at
-   the root covers every repository file except itself.
+7. `LICENSE` and `LICENSE_AND_PROVENANCE.md` carry the MIT grant,
+   the SPDX dependency table and the provenance statement.
+   `SHA256SUMS` at the root covers every repository file except
+   itself.
 
 ## Verify
 

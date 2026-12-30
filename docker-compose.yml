@@ -1,73 +1,109 @@
 services:
-  solve:
-    build: .
-    working_dir: /workspace
-    environment:
-      DATABASE_URL: postgres://searchmix:searchmix@db:5432/searchmix
-      REDIS_URL: redis://cache:6379/0
-      SEARCHMIX_CACHE_CAPACITY: "128"
-      SEARCHMIX_NOW_DAY: "100"
-    volumes:
-      - ./workspace:/workspace
-    depends_on:
-      db:
-        condition: service_healthy
-      cache:
-        condition: service_healthy
-    networks:
-      - searchmix_net
-    command: ["python3", "-m", "searchmix", "16927"]
   db:
-    image: postgres:16-alpine
+    image: postgres:16.4-alpine
     environment:
       POSTGRES_DB: searchmix
       POSTGRES_USER: searchmix
       POSTGRES_PASSWORD: searchmix
     volumes:
-      - ./db/init:/docker-entrypoint-initdb.d:ro
       - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - searchmix_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U searchmix -d searchmix"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-      start_period: 10s
-    networks:
-      - searchmix_net
+      interval: 2s
+      timeout: 2s
+      retries: 15
   cache:
     image: redis:7.2-alpine
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redisdata:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-      start_period: 5s
+    command: ["redis-server", "--appendonly", "no"]
     networks:
       - searchmix_net
-  verify:
-    image: python:3.12.7-slim-bookworm
-    working_dir: /repo
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  api:
+    build: .
     environment:
-      DATABASE_URL: postgres://searchmix:searchmix@db:5432/searchmix
-      REDIS_URL: redis://cache:6379/0
-    volumes:
-      - .:/repo
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: searchmix
+      PGUSER: searchmix
+      PGPASSWORD: searchmix
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      API_HOST: 0.0.0.0
+      API_PORT: "8080"
+    expose:
+      - "8080"
+    networks:
+      - searchmix_net
     depends_on:
       db:
         condition: service_healthy
       cache:
         condition: service_healthy
+    command: ["python3", "-m", "searchmix", "serve"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+      start_period: 5s
+  solve:
+    build: .
+    working_dir: /workspace
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: searchmix
+      PGUSER: searchmix
+      PGPASSWORD: searchmix
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      SEARCHMIX_CACHE_CAPACITY: "128"
+      SEARCHMIX_NOW_DAY: "100"
+    volumes:
+      - ./workspace:/workspace
     networks:
       - searchmix_net
-    command: ["sh", "eval_logs/run_verify.sh"]
-
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    command: ["python3", "-m", "searchmix", "16927"]
+  verify:
+    build: .
+    working_dir: /repo
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: searchmix
+      PGUSER: searchmix
+      PGPASSWORD: searchmix
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      API_BASE_URL: http://api:8080
+      REQUIRE_LIVE_INFRA: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - .:/repo
+    networks:
+      - searchmix_net
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    command: ["python3", "-B", "-m", "unittest", "discover", "-s", "tests", "-v"]
 volumes:
   pgdata:
-  redisdata:
-
 networks:
   searchmix_net:
     driver: bridge

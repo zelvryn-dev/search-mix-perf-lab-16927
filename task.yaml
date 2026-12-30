@@ -10,7 +10,9 @@ environment:
   compose: docker-compose.yml
   workspace: workspace
   python: "3.12"
-  dependencies: []
+  dependencies:
+    - pg8000==1.31.2
+    - redis==5.2.1
 timeouts:
   solve_seconds: 14400
   verify_seconds: 1800

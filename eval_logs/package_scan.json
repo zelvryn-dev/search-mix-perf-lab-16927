@@ -1,12 +1,11 @@
 {
-  "starter_files": 17,
-  "starter_bytes": 55833,
-  "duplicate_line_rate": 0.1405,
+  "starter_files": 21,
+  "starter_bytes": 87868,
+  "duplicate_line_rate": 0.1594,
   "patch_bytes": 35409,
-  "patch_similarity": 0.1225,
+  "patch_similarity": 0.1228,
   "sql_init_files": [
-    "db/init/001_schema.sql",
-    "db/init/002_seed.sql"
+    "db/init/001_init.sql"
   ],
   "violations": [],
   "clean": true

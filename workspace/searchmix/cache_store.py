@@ -1,6 +1,7 @@
 """Cache key construction and store adapters for result payloads.
 
-Redis holds shared result payloads in the compose deployment while
+Redis holds shared result payloads in the compose deployment
+through the redis.Redis client in searchmix.redis_cache, while
 each process keeps a small in memory store for local tooling and
 tests. Both sides share one key format so an entry written by one
 process reads back identically in another.
@@ -116,11 +117,12 @@ class MemoryCacheStore:
 
 
 class RedisCacheStore:
-    """Command builder for the Redis backed shared payload store.
+    """Key and command shape for the Redis backed payload store.
 
-    Each method returns the command tuple a client would send, which
-    keeps this module free of a driver dependency while pinning the
-    wire format in one reviewed place.
+    The live client lives in searchmix.redis_cache and executes
+    these commands through redis.Redis over TCP when REDIS_HOST is
+    configured. This class pins the wire format in one reviewed
+    place so key construction stays identical across processes.
     """
 
     def __init__(self, url="redis://cache:6379/0",

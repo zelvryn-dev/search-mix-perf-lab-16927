@@ -42,6 +42,9 @@ def run_tests(workspace, pattern=None):
     if pattern:
         cmd += ["-p", pattern]
     env = dict(os.environ)
+    for name in ("PGHOST", "REDIS_HOST", "REQUIRE_LIVE_INFRA",
+                 "API_BASE_URL"):
+        env.pop(name, None)
     env["SEARCHMIX_WORKSPACE"] = str(workspace)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     started = time.perf_counter()

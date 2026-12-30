@@ -3,238 +3,238 @@
   "total_mutants": 33,
   "killed": 33,
   "kill_rate": 1.0,
-  "runtime_s": 3.84,
+  "runtime_s": 3.6,
   "results": [
     {
       "mutant": "title_weight_weakened",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.107
+      "elapsed_s": 0.11
     },
     {
       "mutant": "tag_weight_weakened",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.11
+      "elapsed_s": 0.108
     },
     {
       "mutant": "body_weight_inflated",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.109
+      "elapsed_s": 0.115
     },
     {
       "mutant": "half_life_stretched",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.117
+      "elapsed_s": 0.11
     },
     {
       "mutant": "preference_coef_zeroed",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.109
+      "elapsed_s": 0.11
     },
     {
       "mutant": "preference_sign_flipped",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.115
+      "elapsed_s": 0.11
     },
     {
       "mutant": "popularity_coef_zeroed",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.11
+      "elapsed_s": 0.105
     },
     {
       "mutant": "tie_break_reversed",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.109
+      "elapsed_s": 0.11
     },
     {
       "mutant": "decay_age_sign_flipped",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.115
+      "elapsed_s": 0.109
     },
     {
       "mutant": "score_rounding_coarsened",
       "file": "searchmix/core.py",
       "tests": "test_boundaries*.py",
       "status": "killed",
-      "elapsed_s": 0.118
+      "elapsed_s": 0.111
     },
     {
       "mutant": "quota_divisor_halved",
       "file": "searchmix/core.py",
       "tests": "test_m3*.py",
       "status": "killed",
-      "elapsed_s": 0.122
+      "elapsed_s": 0.109
     },
     {
       "mutant": "default_quota_zeroed",
       "file": "searchmix/core.py",
       "tests": "test_m3*.py",
       "status": "killed",
-      "elapsed_s": 0.119
+      "elapsed_s": 0.106
     },
     {
       "mutant": "explicit_quota_uncapped",
       "file": "searchmix/core.py",
       "tests": "test_m3*.py",
       "status": "killed",
-      "elapsed_s": 0.117
+      "elapsed_s": 0.112
     },
     {
       "mutant": "adaptive_fill_removed",
       "file": "searchmix/core.py",
       "tests": "test_m3*.py",
       "status": "killed",
-      "elapsed_s": 0.115
+      "elapsed_s": 0.11
     },
     {
       "mutant": "dedup_keeps_lower",
       "file": "searchmix/core.py",
       "tests": "test_m3*.py",
       "status": "killed",
-      "elapsed_s": 0.115
+      "elapsed_s": 0.11
     },
     {
       "mutant": "dedup_last_wins",
       "file": "searchmix/core.py",
       "tests": "test_m3*.py",
       "status": "killed",
-      "elapsed_s": 0.118
+      "elapsed_s": 0.11
     },
     {
       "mutant": "cards_clustered_at_end",
       "file": "searchmix/core.py",
       "tests": "test_m3*.py",
       "status": "killed",
-      "elapsed_s": 0.119
+      "elapsed_s": 0.109
     },
     {
       "mutant": "preference_card_recall_off",
       "file": "searchmix/core.py",
       "tests": "test_m3*.py",
       "status": "killed",
-      "elapsed_s": 0.117
+      "elapsed_s": 0.111
     },
     {
       "mutant": "cache_key_ignores_limit",
       "file": "searchmix/core.py",
       "tests": "test_m4*.py",
       "status": "killed",
-      "elapsed_s": 0.118
+      "elapsed_s": 0.113
     },
     {
       "mutant": "cache_key_ignores_preferences",
       "file": "searchmix/core.py",
       "tests": "test_m4*.py",
       "status": "killed",
-      "elapsed_s": 0.117
+      "elapsed_s": 0.109
     },
     {
       "mutant": "cache_key_raw_query",
       "file": "searchmix/core.py",
       "tests": "test_m4*.py",
       "status": "killed",
-      "elapsed_s": 0.119
+      "elapsed_s": 0.107
     },
     {
       "mutant": "cache_hit_flag_hidden",
       "file": "searchmix/core.py",
       "tests": "test_m4*.py",
       "status": "killed",
-      "elapsed_s": 0.118
+      "elapsed_s": 0.109
     },
     {
       "mutant": "eviction_mru_instead_of_lru",
       "file": "searchmix/cache_store.py",
       "tests": "test_m4*.py",
       "status": "killed",
-      "elapsed_s": 0.116
+      "elapsed_s": 0.106
     },
     {
       "mutant": "lru_refresh_removed",
       "file": "searchmix/cache_store.py",
       "tests": "test_m4*.py",
       "status": "killed",
-      "elapsed_s": 0.116
+      "elapsed_s": 0.108
     },
     {
       "mutant": "invalidation_disabled",
       "file": "searchmix/core.py",
       "tests": "test_m4*.py",
       "status": "killed",
-      "elapsed_s": 0.116
+      "elapsed_s": 0.109
     },
     {
       "mutant": "request_version_guard_off",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.116
+      "elapsed_s": 0.106
     },
     {
       "mutant": "update_version_guard_off",
       "file": "searchmix/core.py",
       "tests": "test_m4*.py",
       "status": "killed",
-      "elapsed_s": 0.121
+      "elapsed_s": 0.107
     },
     {
       "mutant": "stopwords_kept",
       "file": "searchmix/text.py",
       "tests": "test_m1*.py",
       "status": "killed",
-      "elapsed_s": 0.114
+      "elapsed_s": 0.104
     },
     {
       "mutant": "synonym_notebook_dropped",
       "file": "searchmix/text.py",
       "tests": "test_m1*.py",
       "status": "killed",
-      "elapsed_s": 0.119
+      "elapsed_s": 0.105
     },
     {
       "mutant": "pinyin_bijiben_dropped",
       "file": "searchmix/text.py",
       "tests": "test_m1*.py",
       "status": "killed",
-      "elapsed_s": 0.13
+      "elapsed_s": 0.105
     },
     {
       "mutant": "typo_correction_disabled",
       "file": "searchmix/text.py",
       "tests": "test_m1*.py",
       "status": "killed",
-      "elapsed_s": 0.116
+      "elapsed_s": 0.105
     },
     {
       "mutant": "empty_status_wrong",
       "file": "searchmix/core.py",
       "tests": "test_m1*.py",
       "status": "killed",
-      "elapsed_s": 0.11
+      "elapsed_s": 0.106
     },
     {
       "mutant": "no_recall_status_wrong",
       "file": "searchmix/core.py",
       "tests": "test_m2*.py",
       "status": "killed",
-      "elapsed_s": 0.11
+      "elapsed_s": 0.105
     }
   ]
 }
