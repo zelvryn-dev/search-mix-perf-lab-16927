@@ -2,12 +2,73 @@ services:
   solve:
     build: .
     working_dir: /workspace
+    environment:
+      DATABASE_URL: postgres://searchmix:searchmix@db:5432/searchmix
+      REDIS_URL: redis://cache:6379/0
+      SEARCHMIX_CACHE_CAPACITY: "128"
+      SEARCHMIX_NOW_DAY: "100"
     volumes:
       - ./workspace:/workspace
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    networks:
+      - searchmix_net
     command: ["python3", "-m", "searchmix", "16927"]
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: searchmix
+      POSTGRES_USER: searchmix
+      POSTGRES_PASSWORD: searchmix
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U searchmix -d searchmix"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - searchmix_net
+  cache:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    networks:
+      - searchmix_net
   verify:
     image: python:3.12.7-slim-bookworm
     working_dir: /repo
+    environment:
+      DATABASE_URL: postgres://searchmix:searchmix@db:5432/searchmix
+      REDIS_URL: redis://cache:6379/0
     volumes:
       - .:/repo
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    networks:
+      - searchmix_net
     command: ["sh", "eval_logs/run_verify.sh"]
+
+volumes:
+  pgdata:
+  redisdata:
+
+networks:
+  searchmix_net:
+    driver: bridge
+    internal: true

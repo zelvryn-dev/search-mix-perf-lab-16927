@@ -1,6 +1,7 @@
-hardcoded_sample_answer rejected=True exit=1 elapsed_s=0.63 Ran 59 tests in 0.529s | FAILED (failures=26, errors=1)
-synonym_only_spot_fix rejected=True exit=1 elapsed_s=4.55 Ran 59 tests in 4.444s | FAILED (failures=32, errors=1)
-no_feature_version_guard rejected=True exit=1 elapsed_s=0.61 Ran 59 tests in 0.510s | FAILED (failures=4)
-tie_break_reversed rejected=True exit=1 elapsed_s=0.62 Ran 59 tests in 0.515s | FAILED (failures=2)
-cache_key_without_normalization rejected=True exit=1 elapsed_s=0.61 Ran 59 tests in 0.511s | FAILED (failures=1)
-negative_controls 5/5 rejected
+hardcoded_sample_answer rejected=True exit=1 elapsed_s=1.21 Ran 110 tests in 1.044s | FAILED (failures=38)
+synonym_only_spot_fix rejected=True exit=1 elapsed_s=0.62 Ran 110 tests in 0.474s | FAILED (failures=48)
+no_feature_version_guard rejected=True exit=1 elapsed_s=1.20 Ran 110 tests in 1.048s | FAILED (failures=4)
+tie_break_reversed rejected=True exit=1 elapsed_s=1.23 Ran 110 tests in 1.086s | FAILED (failures=2)
+cache_key_without_normalization rejected=True exit=1 elapsed_s=1.18 Ran 110 tests in 1.039s | FAILED (failures=2)
+cache_never_invalidates rejected=True exit=1 elapsed_s=1.22 Ran 110 tests in 1.072s | FAILED (failures=6)
+negative_controls 6/6 rejected

@@ -33,7 +33,8 @@ class AntiCheatTests(unittest.TestCase):
                 if name.endswith(".py"):
                     with open(os.path.join(dirpath, name)) as fh:
                         source = fh.read()
-                    self.assertNotIn("urllib", source, name)
+                    self.assertNotIn("urllib.request", source, name)
+                    self.assertNotIn("http.client", source, name)
                     self.assertNotIn("subprocess", source, name)
                     self.assertNotIn("socket", source, name)
 

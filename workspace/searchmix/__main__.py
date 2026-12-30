@@ -1,15 +1,15 @@
-"""Smoke entrypoint: build the seeded corpus and run one search."""
-import json
+"""Module entrypoint.
+
+With no arguments, or one integer seed argument, this prints the
+seeded smoke search as one JSON line. Named subcommands route to
+the CLI in searchmix.cli.
+"""
 import sys
 
-from .core import SearchEngine
-from .corpus import generate_corpus
+from .cli import main
 
 if __name__ == "__main__":
-    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 16927
-    docs, recs = generate_corpus(seed=seed, n_docs=200, n_recs=40)
-    engine = SearchEngine(docs, recs)
-    result = engine.search("notebook battery", limit=5)
-    print(json.dumps({"seed": seed, "status": result["status"],
-                      "ids": [r["id"] for r in result["results"]]},
-                     sort_keys=True))
+    argv = sys.argv[1:]
+    if argv and argv[0].isdigit():
+        argv = ["--seed", argv[0]] + argv[1:]
+    raise SystemExit(main(argv))

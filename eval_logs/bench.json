@@ -1,1 +1,1 @@
-{"docs": 800, "mean_ms": 0.656, "p95_ms": 1.27, "peak_mib": 0.957, "queries": 400, "recs": 120, "seed": 16927, "throughput_qps": 1523.4}
+{"docs": 800, "mean_ms": 0.526, "p95_ms": 0.985, "peak_mib": 1.213, "queries": 400, "recs": 120, "seed": 16927, "throughput_qps": 1899.4}

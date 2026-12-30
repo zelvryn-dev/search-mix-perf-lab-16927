@@ -2,7 +2,7 @@
   "seed": 16927,
   "dependencies": [
     {
-      "component": "task code, tests and synthetic data",
+      "component": "task code, tests and seeded data",
       "spdx": "MIT",
       "source": "original, this repository"
     },
@@ -10,29 +10,49 @@
       "component": "Python 3.12 interpreter and standard library",
       "spdx": "PSF-2.0",
       "source": "python:3.12.7-slim-bookworm base image"
+    },
+    {
+      "component": "PostgreSQL 16 server image",
+      "spdx": "PostgreSQL",
+      "source": "postgres:16-alpine compose service"
+    },
+    {
+      "component": "Redis 7.2 server image",
+      "spdx": "BSD-3-Clause",
+      "source": "redis:7.2-alpine compose service"
     }
   ],
   "stdlib_imports": [
+    "argparse",
     "ast",
+    "base64",
+    "collections",
     "dataclasses",
     "datetime",
+    "difflib",
+    "hashlib",
+    "io",
     "json",
+    "math",
     "os",
     "pathlib",
     "random",
     "re",
     "shutil",
+    "stat",
     "subprocess",
     "sys",
     "tempfile",
     "time",
     "tracemalloc",
-    "unittest"
+    "unittest",
+    "urllib"
   ],
   "external_imports": [],
   "dependency_manifests": [],
   "dockerfile_installs_packages": false,
+  "compose_services_present": true,
   "copyleft_dependencies": [],
-  "copyleft_markers_in_dockerfile": [],
+  "copyleft_markers_in_build_files": [],
   "clean": true
 }

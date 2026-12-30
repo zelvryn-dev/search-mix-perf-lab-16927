@@ -37,8 +37,10 @@ class MixTests(unittest.TestCase):
     def test_cards_interleave_not_clustered_at_end(self):
         engine = SearchEngine(docs(8), cards(4))
         results = engine.search("laptop", limit=8)["results"]
-        first_rec = next(i for i, r in enumerate(results)
-                         if r["source"] == "rec")
+        rec_positions = [i for i, r in enumerate(results)
+                         if r["source"] == "rec"]
+        self.assertTrue(rec_positions, "expected at least one card")
+        first_rec = rec_positions[0]
         self.assertLessEqual(first_rec, 4)
         self.assertEqual(results[-1]["source"], "search")
 

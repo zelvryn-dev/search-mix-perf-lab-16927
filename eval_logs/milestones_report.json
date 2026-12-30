@@ -1,6 +1,13 @@
 {
   "seed": 16927,
   "all_passed": true,
+  "topological_order": [
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+  ],
+  "token_estimation": "characters divided by four over instruction, checkpoint and script text for input, script output for output",
   "checkpoints": [
     {
       "milestone_id": "M1",
@@ -15,7 +22,8 @@
           "laptop"
         ]
       },
-      "wait_ms": 0.096
+      "wait_ms": 95.604,
+      "exit_code": 0
     },
     {
       "milestone_id": "M2",
@@ -28,14 +36,15 @@
         "first_id": 2,
         "status": "ok"
       },
-      "wait_ms": 0.257
+      "wait_ms": 87.92,
+      "exit_code": 0
     },
     {
       "milestone_id": "M3",
       "passed": true,
       "observed": {
-        "result_count": 8,
         "rec_count": 2,
+        "result_count": 8,
         "unique_ids": true
       },
       "expected": {
@@ -43,20 +52,22 @@
         "rec_count": 2,
         "unique_ids": true
       },
-      "wait_ms": 0.194
+      "wait_ms": 103.083,
+      "exit_code": 0
     },
     {
       "milestone_id": "M4",
       "passed": true,
       "observed": {
-        "second_query_cache_hit": true,
-        "invalidated_at_least": 1
+        "invalidated_at_least": 1,
+        "second_query_cache_hit": true
       },
       "expected": {
         "second_query_cache_hit": true,
         "invalidated_at_least": 1
       },
-      "wait_ms": 0.108
+      "wait_ms": 92.903,
+      "exit_code": 0
     }
   ]
 }

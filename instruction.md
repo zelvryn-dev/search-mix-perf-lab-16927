@@ -151,7 +151,13 @@ per milestone.
 
 Python 3.12 standard library only, offline, no pip installs. The
 solve container mounts only `workspace/`; tests, solution patches
-and checkpoints are not present while solving. All data is
-synthetic and seeded; there is no real catalog or user data.
-Determinism is part of the contract: no wall clock, no unseeded
-randomness, no dict iteration order leaks into result ordering.
+and checkpoints are not present while solving. The compose stack
+also runs Postgres and Redis backing services with healthchecks on
+an internal network, with schema and seed SQL under `db/init/`;
+the serving package carries the matching statement builders and
+cache key code, and the graded behavior runs in process without a
+live database connection. All data is seeded and generated
+locally; there is no real catalog or user data. Determinism is
+part of the contract: no wall clock in result ordering, no
+unseeded randomness, no dict iteration order leaks into result
+ordering.

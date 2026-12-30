@@ -1,13 +1,170 @@
-variant=nop patch=none exit=1 elapsed_s=4.52
-....F.F.F..FFFF..F.F.F.FFFFFFFFFFEF.FF.F.F....F..FFFF.FF..F
+variant=nop mode=none exit=1 elapsed_s=0.66
+....F.FFFFF.F..F.F.F.FFFFFFF.F.F..FFFF..F.F.F.FFFFFFFFFFFF.FF.F.F....F..FFFF.FF...............................
 ======================================================================
-ERROR: test_cards_interleave_not_clustered_at_end (test_m3_mix.MixTests.test_cards_interleave_not_clustered_at_end)
+FAIL: test_capacity_one_thrash_recomputes (test_boundaries_extra.CacheBoundaryTests.test_capacity_one_thrash_recomputes)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 40, in test_cards_interleave_not_clustered_at_end
-    first_rec = next(i for i, r in enumerate(results)
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-StopIteration
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 205, in test_capacity_one_thrash_recomputes
+    self.assertEqual(engine.stats()["evictions"], 2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_invalidation_count_reported_in_stats (test_boundaries_extra.CacheBoundaryTests.test_invalidation_count_reported_in_stats)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 194, in test_invalidation_count_reported_in_stats
+    self.assertGreaterEqual(dropped, 1)
+AssertionError: 0 not greater than or equal to 1
+
+======================================================================
+FAIL: test_no_recall_outcome_cached (test_boundaries_extra.CacheBoundaryTests.test_no_recall_outcome_cached)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 165, in test_no_recall_outcome_cached
+    self.assertTrue(second["cache_hit"])
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_preference_order_shares_entry (test_boundaries_extra.CacheBoundaryTests.test_preference_order_shares_entry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 150, in test_preference_order_shares_entry
+    self.assertTrue(hit["cache_hit"])
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_update_by_result_id_even_when_terms_change (test_boundaries_extra.CacheBoundaryTests.test_update_by_result_id_even_when_terms_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 184, in test_update_by_result_id_even_when_terms_change
+    self.assertGreaterEqual(dropped, 1)
+AssertionError: 0 not greater than or equal to 1
+
+======================================================================
+FAIL: test_update_card_invalidates_result_entry (test_boundaries_extra.CacheBoundaryTests.test_update_card_invalidates_result_entry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 173, in test_update_card_invalidates_result_entry
+    self.assertTrue(card_ids)
+AssertionError: [] is not true
+
+======================================================================
+FAIL: test_explicit_quota_partial_fill (test_boundaries_extra.MixBoundaryTests.test_explicit_quota_partial_fill)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 119, in test_explicit_quota_partial_fill
+    self.assertEqual(len(results), 4)
+AssertionError: 1 != 4
+
+======================================================================
+FAIL: test_quota_above_limit_clamps (test_boundaries_extra.MixBoundaryTests.test_quota_above_limit_clamps)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 109, in test_quota_above_limit_clamps
+    self.assertTrue(all(r["source"] == "rec" for r in results))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_every_synonym_and_alias_maps (test_boundaries_extra.QueryBoundaryTests.test_every_synonym_and_alias_maps)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 41, in test_every_synonym_and_alias_maps
+    self.assertEqual(normalize_query(alias), [canonical], alias)
+AssertionError: Lists differ: ['notebook'] != ['laptop']
+
+First differing element 0:
+'notebook'
+'laptop'
+
+- ['notebook']
++ ['laptop'] : notebook
+
+======================================================================
+FAIL: test_insertion_and_four_letter_correction (test_boundaries_extra.QueryBoundaryTests.test_insertion_and_four_letter_correction)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 44, in test_insertion_and_four_letter_correction
+    self.assertEqual(normalize_query("hostel"), ["hotel"])
+AssertionError: Lists differ: ['hostel'] != ['hotel']
+
+First differing element 0:
+'hostel'
+'hotel'
+
+- ['hostel']
+?     -
+
++ ['hotel']
+
+======================================================================
+FAIL: test_synonym_in_document_tags_and_body_matches (test_boundaries_extra.QueryBoundaryTests.test_synonym_in_document_tags_and_body_matches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 57, in test_synonym_in_document_tags_and_body_matches
+    self.assertEqual(
+AssertionError: Lists differ: [] != [1]
+
+Second list contains 1 additional elements.
+First extra element 0:
+1
+
+- []
++ [1]
+?  +
+
+
+======================================================================
+FAIL: test_card_only_recall_is_ok (test_boundaries_extra.ScoringBoundaryTests.test_card_only_recall_is_ok)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 100, in test_card_only_recall_is_ok
+    self.assertEqual(payload["status"], "ok")
+AssertionError: 'no_recall' != 'ok'
+- no_recall
++ ok
+
+
+======================================================================
+FAIL: test_future_document_age_clamps_to_zero (test_boundaries_extra.ScoringBoundaryTests.test_future_document_age_clamps_to_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 71, in test_future_document_age_clamps_to_zero
+    self.assertAlmostEqual(
+AssertionError: 1.0 != 3.0 within 6 places (2.0 difference)
+
+======================================================================
+FAIL: test_limit_zero_returns_empty_with_ok_status (test_boundaries_extra.ScoringBoundaryTests.test_limit_zero_returns_empty_with_ok_status)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 95, in test_limit_zero_returns_empty_with_ok_status
+    self.assertEqual(payload["status"], "ok")
+AssertionError: 'no_recall' != 'ok'
+- no_recall
++ ok
+
+
+======================================================================
+FAIL: test_negative_preference_lowers_score (test_boundaries_extra.ScoringBoundaryTests.test_negative_preference_lowers_score)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 89, in test_negative_preference_lowers_score
+    self.assertEqual(ids, [2, 1])
+AssertionError: Lists differ: [1, 2] != [2, 1]
+
+First differing element 0:
+1
+2
+
+- [1, 2]
++ [2, 1]
+
+======================================================================
+FAIL: test_score_rounded_to_six_decimals (test_boundaries_extra.ScoringBoundaryTests.test_score_rounded_to_six_decimals)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_boundaries_extra.py", line 79, in test_score_rounded_to_six_decimals
+    self.assertAlmostEqual(score, 3.0 * 0.5 ** (1 / 30) + 0.05,
+AssertionError: 1.0 != 2.9814799053027374 within 6 places (1.9814799053027374 difference)
 
 ======================================================================
 FAIL: test_canonical_query_recalls_synonym_document (test_m1_query.QueryUnderstandingTests.test_canonical_query_recalls_synonym_document)
@@ -258,7 +415,7 @@ First differing element 0:
 FAIL: test_adaptive_fill_when_search_short (test_m3_mix.MixTests.test_adaptive_fill_when_search_short)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 59, in test_adaptive_fill_when_search_short
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 61, in test_adaptive_fill_when_search_short
     self.assertEqual(len(results), 8)
 AssertionError: 2 != 8
 
@@ -266,15 +423,23 @@ AssertionError: 2 != 8
 FAIL: test_card_eligible_by_preference_only (test_m3_mix.MixTests.test_card_eligible_by_preference_only)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 108, in test_card_eligible_by_preference_only
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 110, in test_card_eligible_by_preference_only
     self.assertIn(101, [r["id"] for r in results])
 AssertionError: 101 not found in [1, 2, 3, 4, 5, 6]
+
+======================================================================
+FAIL: test_cards_interleave_not_clustered_at_end (test_m3_mix.MixTests.test_cards_interleave_not_clustered_at_end)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 42, in test_cards_interleave_not_clustered_at_end
+    self.assertTrue(rec_positions, "expected at least one card")
+AssertionError: [] is not true : expected at least one card
 
 ======================================================================
 FAIL: test_dedup_keeps_highest_and_refills (test_m3_mix.MixTests.test_dedup_keeps_highest_and_refills)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 85, in test_dedup_keeps_highest_and_refills
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 87, in test_dedup_keeps_highest_and_refills
     self.assertEqual(kept[0]["source"], "rec")
 AssertionError: 'search' != 'rec'
 - search
@@ -301,7 +466,7 @@ AssertionError: 0 != 2
 FAIL: test_explicit_quota_is_hard_cap (test_m3_mix.MixTests.test_explicit_quota_is_hard_cap)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 53, in test_explicit_quota_is_hard_cap
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 55, in test_explicit_quota_is_hard_cap
     self.assertEqual(len(results), 4)
 AssertionError: 2 != 4
 
@@ -309,7 +474,7 @@ AssertionError: 2 != 4
 FAIL: test_search_fills_when_cards_short (test_m3_mix.MixTests.test_search_fills_when_cards_short)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 66, in test_search_fills_when_cards_short
+  File "/home/hatch/work/search-mix-perf-lab/tests/test_m3_mix.py", line 68, in test_search_fills_when_cards_short
     self.assertEqual(sum(1 for r in results if r["source"] == "rec"), 1)
 AssertionError: 0 != 1
 
@@ -369,15 +534,7 @@ Traceback (most recent call last):
     self.assertGreaterEqual(dropped, 1)
 AssertionError: 0 not greater than or equal to 1
 
-======================================================================
-FAIL: test_seeded_corpus_latency_throughput_memory (test_perf_bounds.PerfBoundsTests.test_seeded_corpus_latency_throughput_memory)
 ----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/home/hatch/work/search-mix-perf-lab/tests/test_perf_bounds.py", line 38, in test_seeded_corpus_latency_throughput_memory
-    self.assertGreaterEqual(len(queries) / elapsed, 400.0,
-AssertionError: 156.4689017660688 not greater than or equal to 400.0 : throughput 156.5 qps
+Ran 110 tests in 0.481s
 
-----------------------------------------------------------------------
-Ran 59 tests in 4.391s
-
-FAILED (failures=33, errors=1)
+FAILED (failures=49)

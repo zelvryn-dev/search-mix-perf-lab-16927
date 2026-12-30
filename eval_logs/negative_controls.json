@@ -4,31 +4,37 @@
       "control": "hardcoded_sample_answer",
       "rejected": true,
       "exit_code": 1,
-      "elapsed_s": 0.626
+      "elapsed_s": 1.207
     },
     {
       "control": "synonym_only_spot_fix",
       "rejected": true,
       "exit_code": 1,
-      "elapsed_s": 4.545
+      "elapsed_s": 0.625
     },
     {
       "control": "no_feature_version_guard",
       "rejected": true,
       "exit_code": 1,
-      "elapsed_s": 0.606
+      "elapsed_s": 1.201
     },
     {
       "control": "tie_break_reversed",
       "rejected": true,
       "exit_code": 1,
-      "elapsed_s": 0.618
+      "elapsed_s": 1.233
     },
     {
       "control": "cache_key_without_normalization",
       "rejected": true,
       "exit_code": 1,
-      "elapsed_s": 0.607
+      "elapsed_s": 1.181
+    },
+    {
+      "control": "cache_never_invalidates",
+      "rejected": true,
+      "exit_code": 1,
+      "elapsed_s": 1.215
     }
   ],
   "all_rejected": true

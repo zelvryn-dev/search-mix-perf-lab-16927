@@ -1,42 +1,53 @@
 """Reject partial and cheating implementations.
 
 Each control is a real source variant executed against the full
-behavior suite. The runner exits 0 only when every control fails
-the suite, and records the evidence under eval_logs.
+behavior suite in a clean workspace copy. The runner exits 0 only
+when every control fails the suite, and records the evidence under
+eval_logs.
 """
 import json
 import os
 import pathlib
 import tempfile
 
-from _common import ROOT, core_source, make_workspace, run_tests, write_core
+from _common import (ROOT, make_workspace, read_source, run_tests,
+                     write_source)
 
-SYNONYM_ONLY_OLD = "            terms.append(token)"
-SYNONYM_ONLY_NEW = (
-    "            terms.append({'notebook': 'laptop', 'bijiben': 'laptop',"
-    " 'cellphone': 'phone'}.get(token, token))")
+CORE = "searchmix/core.py"
+TEXT = "searchmix/text.py"
 
 
-def controls(baseline, reference):
+def controls(starter_text, reference_core):
     return [
-        ("hardcoded_sample_answer", reference.replace(
+        ("hardcoded_sample_answer", {CORE: reference_core.replace(
             "        terms = normalize_query(query)",
             "        if query == 'laptop':\n"
             "            return {'status': 'ok', 'results': "
             "[{'id': 1, 'score': 9.0, 'source': 'search',"
             " 'title': 'laptop'}], 'normalized_terms': ['laptop'],"
             " 'cache_hit': False}\n"
-            "        terms = normalize_query(query)", 1)),
-        ("synonym_only_spot_fix", baseline.replace(
-            SYNONYM_ONLY_OLD, SYNONYM_ONLY_NEW, 1)),
-        ("no_feature_version_guard", reference.replace(
-            "if doc.feature_version != FEATURE_VERSION:", "if False:")
-            .replace("if feature_version != FEATURE_VERSION:", "if False:")),
-        ("tie_break_reversed", reference.replace(
+            "        terms = normalize_query(query)", 1)}),
+        ("synonym_only_spot_fix", {TEXT: starter_text.replace(
+            "            terms.append(token)",
+            "            terms.append({'notebook': 'laptop',"
+            " 'bijiben': 'laptop', 'cellphone': 'phone'}"
+            ".get(token, token))", 1)}),
+        ("no_feature_version_guard", {CORE: reference_core
+            .replace("check_feature_version(doc.feature_version, "
+                     "\"document\")", "doc.feature_version")
+            .replace("check_feature_version(rec.feature_version, "
+                     "\"recommendation\")", "rec.feature_version")
+            .replace("check_feature_version(feature_version, "
+                     "\"request\")", "feature_version")}),
+        ("tie_break_reversed", {CORE: reference_core.replace(
             "key=lambda e: (-e[\"score\"], e[\"id\"])",
-            "key=lambda e: (-e[\"score\"], -e[\"id\"])")),
-        ("cache_key_without_normalization", reference.replace(
-            "key = (tuple(terms),", "key = ((query,),")),
+            "key=lambda e: (-e[\"score\"], -e[\"id\"])")}),
+        ("cache_key_without_normalization", {CORE: reference_core.replace(
+            "key = (tuple(terms),", "key = ((query,),")}),
+        ("cache_never_invalidates", {CORE: reference_core.replace(
+            "lambda key, entry: bool(entry[\"terms\"] & touched)\n"
+            "            or doc.id in entry[\"result_ids\"]",
+            "lambda key, entry: False")}),
     ]
 
 
@@ -48,18 +59,28 @@ def main():
     records = []
     with tempfile.TemporaryDirectory() as tmp:
         base_ws = make_workspace(pathlib.Path(tmp) / "base")
-        baseline = core_source(base_ws)
-        ref_ws = make_workspace(pathlib.Path(tmp) / "ref", "reference.patch")
-        reference = core_source(ref_ws)
-        work_ws = make_workspace(pathlib.Path(tmp) / "work")
-        for name, source in controls(baseline, reference):
-            assert source not in (baseline, reference), name
-            write_core(work_ws, source)
+        starter_text = read_source(base_ws, TEXT)
+        ref_ws = make_workspace(pathlib.Path(tmp) / "ref",
+                                "reference.patch")
+        reference_core = read_source(ref_ws, CORE)
+        for name, changes in controls(starter_text, reference_core):
+            work_ws = make_workspace(pathlib.Path(tmp) / name)
+            if CORE in changes and "reference" not in name:
+                # Controls derived from the reference start from the
+                # reference tree; the spot fix starts from the starter.
+                if name != "synonym_only_spot_fix":
+                    work_ws = make_workspace(
+                        pathlib.Path(tmp) / (name + "_ref"),
+                        "reference.patch")
+            for rel_path, source in changes.items():
+                assert source != read_source(work_ws, rel_path), name
+                write_source(work_ws, rel_path, source)
             code, output, elapsed = run_tests(work_ws)
             rejected = code != 0
             tail = [ln for ln in output.splitlines() if ln.strip()][-2:]
             lines.append("%s rejected=%s exit=%d elapsed_s=%.2f %s"
-                         % (name, rejected, code, elapsed, " | ".join(tail)))
+                         % (name, rejected, code, elapsed,
+                            " | ".join(tail)))
             records.append({"control": name, "rejected": rejected,
                             "exit_code": code,
                             "elapsed_s": round(elapsed, 3)})

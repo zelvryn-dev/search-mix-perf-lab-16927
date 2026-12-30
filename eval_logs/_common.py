@@ -13,18 +13,28 @@ from apply_patch import apply_patch_file  # noqa: E402
 
 def make_workspace(tmp_dir, patch_name=None):
     workspace = pathlib.Path(tmp_dir) / "workspace"
-    shutil.copytree(ROOT / "workspace", workspace)
+    shutil.copytree(
+        ROOT / "workspace", workspace,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     if patch_name:
         apply_patch_file(ROOT / "solution" / patch_name, workspace)
     return workspace
 
 
+def read_source(workspace, rel_path):
+    return (pathlib.Path(workspace) / rel_path).read_text()
+
+
+def write_source(workspace, rel_path, source):
+    (pathlib.Path(workspace) / rel_path).write_text(source)
+
+
 def core_source(workspace):
-    return (pathlib.Path(workspace) / "searchmix" / "core.py").read_text()
+    return read_source(workspace, "searchmix/core.py")
 
 
 def write_core(workspace, source):
-    (pathlib.Path(workspace) / "searchmix" / "core.py").write_text(source)
+    write_source(workspace, "searchmix/core.py", source)
 
 
 def run_tests(workspace, pattern=None):
