@@ -1,0 +1,464 @@
+diff --git a/workspace/searchmix/core.py b/workspace/searchmix/core.py
+index 5a17d0d..f245191 100644
+--- a/workspace/searchmix/core.py
++++ b/workspace/searchmix/core.py
+@@ -1,18 +1,13 @@
+-"""Site search serving engine.
+-
+-The engine holds the document and card pools in memory, answers
+-queries through term matching over title, tag and body fields, and
+-records outcome metrics for the query log rollup. Ranking order is
+-score descending with document id ascending on ties, so repeated
+-runs over one corpus return identical lists.
+-"""
++"""Field-weighted search, recommendation mixing and normalized LRU caching."""
+ import time
++from collections import OrderedDict
++from threading import RLock
+ 
+ from .config import EngineConfig
+ from .metrics import QueryMetrics
+ from .models import (FEATURE_VERSION, SCHEMA_VERSION, Document,
+-                     FeatureVersionError, index_by_id)
+-from .text import document_terms, normalize_query
++                     FeatureVersionError, check_feature_version)
++from .text import field_term_sets, normalize_query
+ from .validation import clamp_limit, validate_preferences, validate_query_text
+ 
+ __all__ = [
+@@ -22,7 +17,7 @@ __all__ = [
+ 
+ 
+ class SearchEngine:
+-    """In memory search over a document pool and a card pool."""
++    """In-memory search over independently indexed document and card pools."""
+ 
+     def __init__(self, docs, recommendations=(), cache_capacity=128,
+                  now_day=100):
+@@ -30,53 +25,191 @@ class SearchEngine:
+             cache_capacity=cache_capacity, now_day=now_day).validate()
+         self.cache_capacity = cache_capacity
+         self.now_day = now_day
+-        self._docs = index_by_id(docs)
+-        self._recs = index_by_id(recommendations)
+-        self._doc_terms = {
+-            doc_id: document_terms(doc)
+-            for doc_id, doc in self._docs.items()}
++        self._lock = RLock()
++        self._docs = {}
++        self._recs = {}
++        self._doc_terms = {}
++        self._rec_terms = {}
++        self._doc_index = {}
++        self._rec_index = {}
++        self._doc_decay = {}
++        self._rec_decay = {}
++        self._cache = OrderedDict()
++        self._hits = 0
++        self._misses = 0
++        self._evictions = 0
++        self._invalidations = 0
+         self._metrics = QueryMetrics()
+         self._updates = 0
++        for doc in docs:
++            check_feature_version(doc.feature_version, "document")
++            self._put(doc, False)
++        for card in recommendations:
++            check_feature_version(card.feature_version, "recommendation")
++            self._put(card, True)
++
++    def _pool(self, is_card):
++        if is_card:
++            return (self._recs, self._rec_terms, self._rec_index,
++                    self._rec_decay)
++        return (self._docs, self._doc_terms, self._doc_index,
++                self._doc_decay)
++
++    @staticmethod
++    def _weights(doc):
++        fields = field_term_sets(doc)
++        weights = {}
++        for field, weight in (("title", 3.0), ("tags", 2.0), ("body", 1.0)):
++            for term in fields[field]:
++                weights[term] = weights.get(term, 0.0) + weight
++        return weights
++
++    @staticmethod
++    def _unindex(doc_id, terms, index):
++        for term in terms:
++            posting = index[term]
++            del posting[doc_id]
++            if not posting:
++                del index[term]
++
++    def _put(self, doc, is_card):
++        records, term_map, index, decay = self._pool(is_card)
++        weights = self._weights(doc)
++        new_terms = frozenset(weights)
++        freshness = 0.5 ** (max(0, self.now_day - doc.updated_day) / 30.0)
++        old_terms = term_map.get(doc.id, frozenset())
++        self._unindex(doc.id, old_terms, index)
++        records[doc.id] = doc
++        term_map[doc.id] = new_terms
++        decay[doc.id] = freshness
++        for term, weight in weights.items():
++            index.setdefault(term, {})[doc.id] = weight
++        return old_terms | new_terms
+ 
+     def document_count(self):
+-        return len(self._docs)
++        with self._lock:
++            return len(self._docs)
+ 
+     def card_count(self):
+-        return len(self._recs)
++        with self._lock:
++            return len(self._recs)
+ 
+     def get_document(self, doc_id):
+-        return self._docs.get(doc_id)
++        with self._lock:
++            return self._docs.get(doc_id)
+ 
+     def get_card(self, card_id):
+-        return self._recs.get(card_id)
++        with self._lock:
++            return self._recs.get(card_id)
++
++    @staticmethod
++    def _recall(terms, index):
++        scores = {}
++        for term in terms:
++            posting = index.get(term)
++            if posting:
++                for doc_id, weight in posting.items():
++                    scores[doc_id] = scores.get(doc_id, 0.0) + weight
++        return scores
++
++    def _rank(self, terms, preferences, is_card):
++        records, _, index, decay = self._pool(is_card)
++        text_scores = self._recall(terms, index)
++        candidate_ids = records if is_card and preferences else text_scores
++        ranked = {}
++        for doc_id in candidate_ids:
++            doc = records[doc_id]
++            text = text_scores.get(doc_id, 0.0)
++            preference = (sum(preferences.get(tag, 0.0) for tag in doc.tags)
++                          if preferences else 0.0)
++            if text <= 0 and preference <= 0:
++                continue
++            score = round(text * decay[doc_id] + 0.8 * preference
++                          + 0.05 * doc.popularity, 6)
++            ranked[doc_id] = score
++        return ranked
++
++    def _mix(self, terms, limit, preferences, rec_quota):
++        search_scores = self._rank(terms, preferences, False)
++        card_scores = self._rank(terms, preferences, True)
++        for doc_id in search_scores.keys() & card_scores.keys():
++            if search_scores[doc_id] >= card_scores[doc_id]:
++                del card_scores[doc_id]
++            else:
++                del search_scores[doc_id]
++
++        search_ids = sorted(search_scores,
++                            key=lambda i: (-search_scores[i], i))
++        card_ids = sorted(card_scores, key=lambda i: (-card_scores[i], i))
++        if rec_quota is None:
++            quota = max(limit // 4, limit - len(search_ids))
++        else:
++            quota = rec_quota
++        card_count = min(quota, len(card_ids))
++        search_count = min(limit - card_count, len(search_ids))
++        total = search_count + card_count
++        rows = []
++        si = ci = 0
++        for position in range(total):
++            if (position + 1) * card_count // total > ci:
++                doc_id = card_ids[ci]
++                ci += 1
++                doc = self._recs[doc_id]
++                score = card_scores[doc_id]
++                source = "rec"
++            else:
++                doc_id = search_ids[si]
++                si += 1
++                doc = self._docs[doc_id]
++                score = search_scores[doc_id]
++                source = "search"
++            rows.append((doc_id, score, source, doc.title))
++        if rows and all(row[1] == rows[0][1] for row in rows):
++            rows.sort(key=lambda row: row[0])
++        return tuple(rows)
+ 
+     def search(self, query, limit=10, preferences=None, rec_quota=None,
+                feature_version=FEATURE_VERSION):
+         started = time.perf_counter()
++        check_feature_version(feature_version, "search")
+         query = validate_query_text(query)
+         limit = clamp_limit(limit, default=self.config.default_limit,
+                             maximum=self.config.max_limit)
+         validate_preferences(preferences)
+-        terms = normalize_query(query)
+-        if not terms:
+-            payload = {"status": "empty_query", "results": [],
+-                       "normalized_terms": [], "cache_hit": False}
++        preferences = dict(preferences or {})
++        terms = tuple(normalize_query(query))
++        if rec_quota is not None:
++            rec_quota = max(0, min(limit, int(rec_quota)))
++        key = (terms, limit, tuple(sorted(preferences.items())), rec_quota)
++        with self._lock:
++            cached = self._cache.get(key)
++            hit = cached is not None
++            if hit:
++                self._hits += 1
++                self._cache.move_to_end(key)
++                status, rows = cached
++            else:
++                self._misses += 1
++                if not terms:
++                    status, rows = "empty_query", ()
++                else:
++                    rows = self._mix(terms, limit, preferences, rec_quota)
++                    status = "ok" if rows else "no_recall"
++                if self.cache_capacity:
++                    self._cache[key] = (status, rows)
++                    if len(self._cache) > self.cache_capacity:
++                        self._cache.popitem(last=False)
++                        self._evictions += 1
++            payload = {
++                "status": status,
++                "results": [{"id": doc_id, "score": score,
++                             "source": source, "title": title}
++                            for doc_id, score, source, title in rows],
++                "normalized_terms": list(terms),
++                "cache_hit": hit,
++            }
+             self._record(payload, started)
+             return payload
+-        results = []
+-        for doc_id, doc in self._docs.items():
+-            haystack = self._doc_terms[doc_id]
+-            hits = sum(1 for term in terms if term in haystack)
+-            if hits:
+-                results.append({"id": doc.id, "score": float(hits),
+-                                "source": "search", "title": doc.title})
+-        results.sort(key=lambda e: (-e["score"], e["id"]))
+-        results = results[:limit]
+-        payload = {"status": "ok" if results else "no_recall",
+-                   "results": results, "normalized_terms": terms,
+-                   "cache_hit": False}
+-        self._record(payload, started)
+-        return payload
+ 
+     def _record(self, payload, started):
+         latency_ms = (time.perf_counter() - started) * 1000.0
+@@ -84,34 +217,51 @@ class SearchEngine:
+                              cache_hit=payload["cache_hit"],
+                              latency_ms=latency_ms)
+ 
++    def _invalidate(self, doc_id, affected_terms):
++        stale = [key for key, (_, rows) in self._cache.items()
++                 if not affected_terms.isdisjoint(key[0])
++                 or any(row[0] == doc_id for row in rows)]
++        for key in stale:
++            del self._cache[key]
++        self._invalidations += len(stale)
++        return len(stale)
++
+     def update_document(self, doc):
+-        """Insert or replace one document or card record."""
+-        if doc.kind == "rec":
+-            self._recs[doc.id] = doc
+-        else:
+-            self._docs[doc.id] = doc
+-            self._doc_terms[doc.id] = document_terms(doc)
+-        self._updates += 1
+-        return 0
++        """Insert or replace a record and invalidate affected cache entries."""
++        check_feature_version(doc.feature_version, "update")
++        with self._lock:
++            affected_terms = self._put(doc, doc.kind == "rec")
++            self._updates += 1
++            return self._invalidate(doc.id, affected_terms)
+ 
+     def remove_document(self, doc_id, kind="doc"):
+-        if kind == "rec":
+-            removed = self._recs.pop(doc_id, None)
+-        else:
+-            removed = self._docs.pop(doc_id, None)
+-            self._doc_terms.pop(doc_id, None)
+-        if removed is not None:
++        with self._lock:
++            records, term_map, index, decay = self._pool(kind == "rec")
++            if doc_id not in records:
++                return False
++            old_terms = term_map.pop(doc_id)
++            self._unindex(doc_id, old_terms, index)
++            del records[doc_id]
++            del decay[doc_id]
+             self._updates += 1
+-        return removed is not None
++            self._invalidate(doc_id, old_terms)
++            return True
+ 
+     def stats(self):
+-        return {"hits": 0, "misses": 0, "evictions": 0,
+-                "invalidations": 0, "size": 0,
+-                "capacity": self.cache_capacity}
++        with self._lock:
++            return {
++                "hits": self._hits,
++                "misses": self._misses,
++                "evictions": self._evictions,
++                "invalidations": self._invalidations,
++                "size": len(self._cache),
++                "capacity": self.cache_capacity,
++            }
+ 
+     def metrics_summary(self):
+-        summary = self._metrics.summary()
+-        summary["documents"] = self.document_count()
+-        summary["cards"] = self.card_count()
+-        summary["updates"] = self._updates
+-        return summary
++        with self._lock:
++            summary = self._metrics.summary()
++            summary["documents"] = len(self._docs)
++            summary["cards"] = len(self._recs)
++            summary["updates"] = self._updates
++            return summary
+diff --git a/workspace/searchmix/text.py b/workspace/searchmix/text.py
+index 41dc844..2054c25 100644
+--- a/workspace/searchmix/text.py
++++ b/workspace/searchmix/text.py
+@@ -1,17 +1,64 @@
+-"""Tokenization and query term handling for recall.
+-
+-Queries and document fields pass through the same tokenizer so a
+-term produced at index time compares equal to the same term produced
+-at query time. Terms are lowercase alphanumeric runs with stopwords
+-removed, deduplicated in first occurrence order for queries.
+-"""
++"""Canonical tokenization shared by queries and document fields."""
+ import re
+ from collections import Counter
++from functools import lru_cache
+ 
+ STOPWORDS = frozenset(
+     "the a an and or of to in for on with is are at by from".split()
+ )
+-_TOKEN_RE = re.compile(r"[a-z0-9]+")
++_TOKEN_RE = re.compile(r"[^\W_]+")
++
++_ALIASES = {
++    "notebook": "laptop", "bijiben": "laptop",
++    "cellphone": "phone", "mobile": "phone", "shouji": "phone",
++    "sneakers": "shoes", "trainers": "shoes",
++    "paobu": "running", "film": "movie", "dianying": "movie",
++    "bike": "bicycle", "zixingche": "bicycle", "kafei": "coffee",
++    "caipu": "recipe", "lvyou": "travel", "yinyue": "music",
++    "xiangji": "camera", "shoubiao": "watch",
++}
++_VOCABULARY = frozenset(
++    "laptop phone shoes running movie bicycle coffee recipe travel music "
++    "camera watch garden python data search health finance cooking hiking "
++    "winter summer guide review price battery screen keyboard trail "
++    "marathon kitchen photo lens ticket hotel flight".split()
++)
++_CANDIDATES = {
++    length: tuple(sorted(word for word in _VOCABULARY
++                         if abs(len(word) - length) <= 1))
++    for length in range(4, max(map(len, _VOCABULARY)) + 2)
++}
++
++
++def _one_edit(left, right):
++    """Check insertion, deletion, substitution or adjacent transposition."""
++    if len(left) > len(right):
++        left, right = right, left
++    if len(right) - len(left) > 1:
++        return False
++    i = 0
++    while i < len(left) and left[i] == right[i]:
++        i += 1
++    if len(left) != len(right):
++        return left[i:] == right[i + 1:]
++    if i == len(left):
++        return False
++    if left[i + 1:] == right[i + 1:]:
++        return True
++    return (i + 1 < len(left) and left[i] == right[i + 1]
++            and left[i + 1] == right[i]
++            and left[i + 2:] == right[i + 2:])
++
++
++@lru_cache(maxsize=8192)
++def _canonical(token):
++    token = _ALIASES.get(token, token)
++    if len(token) < 4 or token in _VOCABULARY:
++        return token
++    for candidate in _CANDIDATES.get(len(token), ()):
++        if _one_edit(token, candidate):
++            return candidate
++    return token
+ 
+ 
+ def raw_tokens(text):
+@@ -22,37 +69,29 @@ def raw_tokens(text):
+ 
+ 
+ def tokens(text):
+-    """Content tokens with stopwords removed, order preserved."""
+-    return [token for token in raw_tokens(text) if token not in STOPWORDS]
++    """Canonical content tokens with original occurrence order."""
++    return [_canonical(token) for token in raw_tokens(text)
++            if token not in STOPWORDS]
+ 
+ 
+ def term_set(text):
+-    """Distinct content terms of one text field."""
++    """Distinct canonical content terms of one text field."""
+     return frozenset(tokens(text))
+ 
+ 
+ def normalize_query(query):
+     """Canonical query terms, deduplicated in first occurrence order."""
+-    terms = []
+-    seen = set()
+-    for token in tokens(query or ""):
+-        if token not in seen:
+-            seen.add(token)
+-            terms.append(token)
+-    return terms
++    return list(dict.fromkeys(tokens(query or "")))
+ 
+ 
+ def document_terms(document):
+-    """All distinct content terms across title, tags and body."""
+-    terms = set(tokens(document.title))
+-    terms.update(tokens(document.body))
+-    for tag in document.tags:
+-        terms.update(tokens(tag))
+-    return frozenset(terms)
++    """All distinct canonical terms across title, tags and body."""
++    fields = field_term_sets(document)
++    return fields["title"] | fields["tags"] | fields["body"]
+ 
+ 
+ def field_term_sets(document):
+-    """Per field term sets used by field aware recall scoring."""
++    """Per-field canonical terms used by weighted recall."""
+     return {
+         "title": term_set(document.title),
+         "tags": frozenset(
+@@ -69,7 +108,7 @@ def term_frequencies(text):
+ def query_term_stats(query):
+     """Shape summary of one raw query string for logging."""
+     raw = raw_tokens(query or "")
+-    content = [token for token in raw if token not in STOPWORDS]
++    content = [_canonical(token) for token in raw if token not in STOPWORDS]
+     return {
+         "raw_tokens": len(raw),
+         "content_tokens": len(content),

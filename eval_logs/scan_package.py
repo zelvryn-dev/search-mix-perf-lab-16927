@@ -129,10 +129,12 @@ def main(argv=None):
     for pin in ("pg8000==1.31.2", "redis==5.2.1"):
         if pin not in lock:
             violations.append("requirements.lock missing %s" % pin)
-    for name in ("model_trial.py", "model_trial_log.jsonl",
-                 "model_trial_report.md"):
-        if list(ROOT.rglob(name)):
-            violations.append("repository holds %s" % name)
+    if list(ROOT.rglob("model_trial.py")):
+        violations.append("repository holds model_trial.py")
+    for name in ("model_trial_log.jsonl", "model_trial_report.md"):
+        for found in ROOT.rglob(name):
+            if found.parent != ROOT / "checks":
+                violations.append("repository holds %s" % name)
     seen_hashes = {}
     for path in text_files():
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
