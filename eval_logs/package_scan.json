@@ -1,7 +1,7 @@
 {
   "starter_files": 21,
-  "starter_bytes": 87868,
-  "duplicate_line_rate": 0.1594,
+  "starter_bytes": 88279,
+  "duplicate_line_rate": 0.1621,
   "patch_bytes": 35409,
   "patch_similarity": 0.1228,
   "sql_init_files": [

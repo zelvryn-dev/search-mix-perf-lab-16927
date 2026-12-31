@@ -13,6 +13,7 @@ close in finally blocks on every path, including error paths, so a
 failed request never leaks a socket or leaves a transaction open.
 """
 import os
+import threading
 
 from .storage import (SCHEMA_STATEMENTS, delete_record_statement,
                       insert_query_log_statement, query_status_counts_statement,
@@ -59,50 +60,55 @@ class PostgresSearchStore:
     """
 
     def __init__(self, env=None, connection=None):
+        self._lock = threading.RLock()
         self._conn = connection if connection is not None \
             else connect_postgres(env)
         self._ensure_schema()
 
     def _execute(self, sql, params=(), fetch=None):
-        cursor = self._conn.cursor()
-        try:
-            cursor.execute(sql, params)
-            if fetch == "one":
-                return cursor.fetchone()
-            if fetch == "all":
-                return cursor.fetchall()
-            return cursor.rowcount
-        finally:
-            cursor.close()
+        with self._lock:
+            cursor = self._conn.cursor()
+            try:
+                cursor.execute(sql, params)
+                if fetch == "one":
+                    return cursor.fetchone()
+                if fetch == "all":
+                    return cursor.fetchall()
+                return cursor.rowcount
+            finally:
+                cursor.close()
 
     def _write(self, sql, params=()):
-        try:
-            rowcount = self._execute(sql, params)
-            self._conn.commit()
-            return rowcount
-        except Exception:
-            self._conn.rollback()
-            raise
+        with self._lock:
+            try:
+                rowcount = self._execute(sql, params)
+                self._conn.commit()
+                return rowcount
+            except Exception:
+                self._conn.rollback()
+                raise
 
     def _ensure_schema(self):
-        try:
-            for statement in SCHEMA_STATEMENTS:
-                self._execute(statement)
-            self._conn.commit()
-        except Exception:
-            self._conn.rollback()
-            raise
+        with self._lock:
+            try:
+                for statement in SCHEMA_STATEMENTS:
+                    self._execute(statement)
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
 
     def health(self):
         row = self._execute("SELECT 1", fetch="one")
         return bool(row and int(row[0]) == 1)
 
     def close(self):
-        try:
-            if self._conn is not None:
-                self._conn.close()
-        finally:
-            self._conn = None
+        with self._lock:
+            try:
+                if self._conn is not None:
+                    self._conn.close()
+            finally:
+                self._conn = None
 
     def upsert_document(self, document):
         sql, params = upsert_record_statement(document)
@@ -111,14 +117,15 @@ class PostgresSearchStore:
     def upsert_many(self, documents):
         """Insert or replace many records in one transaction."""
         written = 0
-        try:
-            for document in documents:
-                sql, params = upsert_record_statement(document)
-                written += self._execute(sql, params)
-            self._conn.commit()
-        except Exception:
-            self._conn.rollback()
-            raise
+        with self._lock:
+            try:
+                for document in documents:
+                    sql, params = upsert_record_statement(document)
+                    written += self._execute(sql, params)
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
         return written
 
     def fetch_documents(self, kind="doc", limit=None):
@@ -144,8 +151,9 @@ class PostgresSearchStore:
                      cache_hit, latency_ms):
         sql, params = insert_query_log_statement(
             raw_query, terms, status, result_count, cache_hit, latency_ms)
-        row = self._execute(sql, params, fetch="one")
-        self._conn.commit()
+        with self._lock:
+            row = self._execute(sql, params, fetch="one")
+            self._conn.commit()
         return int(row[0]) if row else 0
 
     def query_status_counts(self):
@@ -154,12 +162,13 @@ class PostgresSearchStore:
         return {row[0]: int(row[1]) for row in rows}
 
     def counts(self):
-        documents = self._execute(
-            "SELECT COUNT(*) FROM documents", fetch="one")
-        cards = self._execute(
-            "SELECT COUNT(*) FROM recommendation_cards", fetch="one")
-        queries = self._execute(
-            "SELECT COUNT(*) FROM query_log", fetch="one")
+        with self._lock:
+            documents = self._execute(
+                "SELECT COUNT(*) FROM documents", fetch="one")
+            cards = self._execute(
+                "SELECT COUNT(*) FROM recommendation_cards", fetch="one")
+            queries = self._execute(
+                "SELECT COUNT(*) FROM query_log", fetch="one")
         return {
             "documents": int(documents[0]),
             "cards": int(cards[0]),
