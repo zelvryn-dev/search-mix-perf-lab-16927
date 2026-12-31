@@ -10,7 +10,8 @@
 - runner: live_docker_compose
 - verify_rc: 1
 - tail:
-ry (test_m4_cache.CacheTests.test_update_new_document_invalidates_no_recall_entry)
+===========================================
+FAIL: test_update_new_document_invalidates_no_recall_entry (test_m4_cache.CacheTests.test_update_new_document_invalidates_no_recall_entry)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
   File "/repo/tests/test_m4_cache.py", line 104, in test_update_new_document_invalidates_no_recall_entry
@@ -18,7 +19,7 @@ Traceback (most recent call last):
 AssertionError: 0 not greater than or equal to 1
 
 ----------------------------------------------------------------------
-Ran 124 tests in 3.714s
+Ran 124 tests in 5.378s
 
 FAILED (failures=50)
 
@@ -30,17 +31,18 @@ FAILED (failures=50)
 241
 - live_redis_proof:
 2
-total_commands_processed:44
+total_commands_processed:57
 keyspace_hits:6
 keyspace_misses:0
 - tail:
-sync_corpus_without_store) ... ok
+igured_health) ... ok
+test_sync_corpus_without_store (test_service_modules.PgStoreOfflineTests.test_sync_corpus_without_store) ... ok
 test_cache_search_payload_writes_once_and_reads_back (test_service_modules.RedisCacheOfflineTests.test_cache_search_payload_writes_once_and_reads_back) ... ok
 test_memory_cache_surface (test_service_modules.RedisCacheOfflineTests.test_memory_cache_surface) ... ok
 test_unconfigured_health (test_service_modules.RedisCacheOfflineTests.test_unconfigured_health) ... ok
 
 ----------------------------------------------------------------------
-Ran 124 tests in 5.074s
+Ran 124 tests in 7.316s
 
 OK
 
@@ -48,12 +50,13 @@ OK
 - runner: live_docker_compose
 - verify_rc: 0
 - tail:
-sync_corpus_without_store) ... ok
+igured_health) ... ok
+test_sync_corpus_without_store (test_service_modules.PgStoreOfflineTests.test_sync_corpus_without_store) ... ok
 test_cache_search_payload_writes_once_and_reads_back (test_service_modules.RedisCacheOfflineTests.test_cache_search_payload_writes_once_and_reads_back) ... ok
 test_memory_cache_surface (test_service_modules.RedisCacheOfflineTests.test_memory_cache_surface) ... ok
 test_unconfigured_health (test_service_modules.RedisCacheOfflineTests.test_unconfigured_health) ... ok
 
 ----------------------------------------------------------------------
-Ran 124 tests in 3.763s
+Ran 124 tests in 5.013s
 
 OK
