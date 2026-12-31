@@ -51,13 +51,15 @@ class SearchService:
         self.store = store
         self.cache = cache
         self.env = os.environ if env is None else env
+        self._lock = threading.RLock()
         self.sync_summary = sync_corpus(store, documents, cards)
 
     def search(self, query, limit=10, preferences=None, rec_quota=None):
         """Late bound engine call, so the installed core answers."""
-        return self.engine.search(query, limit=limit,
-                                  preferences=preferences,
-                                  rec_quota=rec_quota)
+        with self._lock:
+            return self.engine.search(query, limit=limit,
+                                      preferences=preferences,
+                                      rec_quota=rec_quota)
 
     def record_query(self, raw_query, payload):
         if self.store is None:
@@ -71,10 +73,11 @@ class SearchService:
     def upsert_document(self, body):
         document = document_from_dict(body)
         validate_document(document)
-        invalidated = self.engine.update_document(document)
-        stored = 0
-        if self.store is not None:
-            stored = self.store.upsert_document(document)
+        with self._lock:
+            invalidated = self.engine.update_document(document)
+            stored = 0
+            if self.store is not None:
+                stored = self.store.upsert_document(document)
         return {
             "document": document_to_dict(document),
             "invalidated": invalidated,
@@ -82,20 +85,21 @@ class SearchService:
         }
 
     def stats(self):
-        payload = {
-            "engine": self.engine.stats(),
-            "metrics": self.engine.metrics_summary(),
-            "documents": self.engine.document_count(),
-            "cards": self.engine.card_count(),
-            "sync": self.sync_summary,
-        }
-        if self.store is not None:
-            payload["postgres_counts"] = self.store.counts()
-            payload["query_status_counts"] = \
-                self.store.query_status_counts()
-        if self.cache is not None:
-            payload["cache_ping"] = self.cache.ping()
-        return payload
+        with self._lock:
+            payload = {
+                "engine": self.engine.stats(),
+                "metrics": self.engine.metrics_summary(),
+                "documents": self.engine.document_count(),
+                "cards": self.engine.card_count(),
+                "sync": self.sync_summary,
+            }
+            if self.store is not None:
+                payload["postgres_counts"] = self.store.counts()
+                payload["query_status_counts"] = \
+                    self.store.query_status_counts()
+            if self.cache is not None:
+                payload["cache_ping"] = self.cache.ping()
+            return payload
 
     def health(self):
         counts_fn = self.store.counts if self.store is not None else None
@@ -142,10 +146,31 @@ def build_service(env=None, seed=None, n_docs=200, n_recs=40):
         documents, cards,
         cache_capacity=engine_config.cache_capacity,
         now_day=engine_config.now_day)
-    store = open_pg_store(env)
-    cache = open_cache(env)
-    return SearchService(engine, documents, cards, store=store,
-                         cache=cache, env=env)
+    live = bool(env.get("PGHOST") or env.get("REDIS_HOST"))
+    attempts = 30 if live else 1
+    last_error = None
+    for attempt in range(attempts):
+        store = None
+        cache = None
+        try:
+            store = open_pg_store(env)
+            cache = open_cache(env)
+            if cache is not None:
+                cache.ping()
+            return SearchService(engine, documents, cards, store=store,
+                                 cache=cache, env=env)
+        except Exception as exc:
+            last_error = exc
+            for handle in (cache, store):
+                if handle is not None:
+                    try:
+                        handle.close()
+                    except Exception:
+                        pass
+            if attempt + 1 >= attempts:
+                raise
+            time.sleep(min(0.5 * (attempt + 1), 2.0))
+    raise last_error
 
 
 def pipeline_summary(service, query, payload, limit=10):

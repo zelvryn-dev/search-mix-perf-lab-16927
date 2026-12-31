@@ -34,6 +34,7 @@ class MemoryResultCache:
     def __init__(self, clock=None):
         self._values = {}
         self._sets = {}
+        self._set_expiry = {}
         self._clock = clock or time.monotonic
 
     def ping(self):
@@ -61,7 +62,14 @@ class MemoryResultCache:
                 removed += 1
             if self._sets.pop(key, None) is not None:
                 removed += 1
+            self._set_expiry.pop(key, None)
         return removed
+
+    def expire(self, key, ttl_seconds):
+        if key in self._sets:
+            self._set_expiry[key] = self._clock() + float(ttl_seconds)
+            return True
+        return False
 
     def sadd(self, key, *members):
         bucket = self._sets.setdefault(key, set())
@@ -70,6 +78,11 @@ class MemoryResultCache:
         return len(bucket) - before
 
     def smembers(self, key):
+        expires_at = self._set_expiry.get(key)
+        if expires_at is not None and self._clock() >= expires_at:
+            self._sets.pop(key, None)
+            self._set_expiry.pop(key, None)
+            return []
         return sorted(self._sets.get(key, set()))
 
     def ttl(self, key):
@@ -82,6 +95,7 @@ class MemoryResultCache:
     def close(self):
         self._values.clear()
         self._sets.clear()
+        self._set_expiry.clear()
 
 
 class RedisResultCache:
@@ -118,6 +132,9 @@ class RedisResultCache:
     def sadd(self, key, *members):
         return int(self._client.sadd(
             key, *[str(member) for member in members]))
+
+    def expire(self, key, ttl_seconds):
+        return bool(self._client.expire(key, int(ttl_seconds)))
 
     def smembers(self, key):
         return sorted(self._client.smembers(key))
@@ -170,7 +187,9 @@ def cache_search_payload(cache, payload, limit=10, preferences=None,
     key = hashed_cache_key(terms, limit, preferences, rec_quota)
     cache.setex(key, ttl_seconds, encode_payload(payload))
     if terms:
+        cache.delete(term_index_key(key))
         cache.sadd(term_index_key(key), *terms)
+        cache.expire(term_index_key(key), ttl_seconds)
     raw = cache.get(key)
     stored = decode_payload(raw) if raw else payload
     return {

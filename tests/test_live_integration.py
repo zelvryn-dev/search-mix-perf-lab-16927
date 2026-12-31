@@ -12,6 +12,7 @@ import json
 import os
 import pathlib
 import sys
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -62,6 +63,17 @@ class LiveIntegrationTests(unittest.TestCase):
         cls.api = (os.environ.get("API_BASE_URL")
                    or "http://api:8080").rstrip("/")
         cls.doc_id = 900000 + int(uuid.uuid4().hex[:6], 16) % 90000
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                status, payload = http_json("GET", cls.api + "/health")
+                if status == 200 and payload.get("status") == "ok":
+                    break
+            except Exception:
+                pass
+            if time.monotonic() >= deadline:
+                raise AssertionError("api did not become healthy")
+            time.sleep(1)
 
     @classmethod
     def tearDownClass(cls):
